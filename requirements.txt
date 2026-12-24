@@ -1,3 +1,15 @@
+# Core Runtime Dependencies (pinned from C:\venv\envcms)
+asgiref==3.14.0
 Django==6.1.4
-Pillow==13.0.0
 nh3==0.3.8
+pillow==13.0.0
+sqlparse==0.6.1
+tzdata==2026.6
+
+# Optional Production Dependencies (install as needed for your host OS / DB)
+# Windows WSGI server:
+# waitress>=3.0.0
+# Linux WSGI server:
+# gunicorn>=23.0.0
+# PostgreSQL driver (when DB_ENGINE=postgresql in .env.production):
+# psycopg[binary]>=3.2.0

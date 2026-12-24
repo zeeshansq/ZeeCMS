@@ -105,10 +105,21 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-LANGUAGE_CODE = env_str('SITE_LANGUAGE_CODE', 'en-us')
+LANGUAGE_CODE = env_str('SITE_LANGUAGE_CODE', 'en-pk')
 TIME_ZONE = env_str('SITE_TIME_ZONE', 'Asia/Karachi')
 USE_I18N = True
 USE_TZ = True
+
+# Pakistan Regional Formatting (DD/MM/YYYY, 12-hour PKT, Monday start of week)
+FIRST_DAY_OF_WEEK = env_int('SITE_FIRST_DAY_OF_WEEK', 1)
+DATE_FORMAT = env_str('SITE_DATE_FORMAT', 'd M Y')
+SHORT_DATE_FORMAT = env_str('SITE_SHORT_DATE_FORMAT', 'd/m/Y')
+TIME_FORMAT = env_str('SITE_TIME_FORMAT', 'h:i A')
+DATETIME_FORMAT = env_str('SITE_DATETIME_FORMAT', 'd M Y, h:i A')
+SHORT_DATETIME_FORMAT = env_str('SITE_SHORT_DATETIME_FORMAT', 'd/m/Y h:i A')
+DATE_INPUT_FORMATS = ['%d/%m/%Y', '%d-%m-%Y', '%Y-%m-%d']
+THOUSAND_SEPARATOR = ','
+DECIMAL_SEPARATOR = '.'
 
 import os as _os
 STATIC_URL = env_str('STATIC_URL', '/static/')
@@ -192,3 +203,57 @@ else:
     }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Optional reverse-proxy TLS header (enable ONLY behind a trusted proxy that overwrites this header)
+if env_bool('USE_X_FORWARDED_PROTO', False):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Optional session expiry on browser close
+SESSION_EXPIRE_AT_BROWSER_CLOSE = env_bool('SESSION_EXPIRE_AT_BROWSER_CLOSE', False)
+
+# Structured Production Logging (console + rotating log file in logs/cms.log)
+LOG_DIR = BASE_DIR / env_str('LOG_DIR', 'logs')
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+LOG_LEVEL = env_str('DJANGO_LOG_LEVEL', 'INFO').upper()
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'standard': {
+            'format': '[{asctime}] {levelname} {name}: {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'standard',
+        },
+        'file': {
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': str(LOG_DIR / 'cms.log'),
+            'maxBytes': 5 * 1024 * 1024,  # 5 MB
+            'backupCount': 5,
+            'encoding': 'utf-8',
+            'formatter': 'standard',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console', 'file'],
+            'level': LOG_LEVEL,
+            'propagate': False,
+        },
+        'django.security': {
+            'handlers': ['console', 'file'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+        'apps': {
+            'handlers': ['console', 'file'],
+            'level': LOG_LEVEL,
+            'propagate': False,
+        },
+    },
+}

@@ -1,0 +1,60 @@
+# Example Nginx Reverse Proxy Configuration for ZeeCMS (100% Offline Intranet)
+# Adjust server_name, SSL certificate paths, and filesystem paths before enabling.
+
+server {
+    listen 80;
+    server_name cms.internal.example;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name cms.internal.example;
+
+    ssl_certificate     /etc/ssl/certs/cms.crt;
+    ssl_certificate_key /etc/ssl/private/cms.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    client_max_body_size 50M;
+
+    # Security headers
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "same-origin" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+
+    # Serve collected static files directly
+    location /static/ {
+        alias /srv/zeecms/staticfiles/;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # HARD BLOCK direct access to isolated department File Store files
+    location ~ ^/media/departments/[^/]+/files/ {
+        deny all;
+        return 403;
+    }
+
+    # Serve public org & department branding assets only
+    location ~ ^/media/(org|departments/[^/]+)/(branding|hero)/ {
+        alias /srv/zeecms/media/;
+        expires 1d;
+        add_header X-Content-Type-Options "nosniff";
+    }
+
+    # Health check endpoint (skip access log noise)
+    location = /healthz/ {
+        proxy_pass http://127.0.0.1:8000;
+        access_log off;
+    }
+
+    # Forward application traffic to WSGI server (Gunicorn / Waitress)
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}
