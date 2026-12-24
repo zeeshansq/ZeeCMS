@@ -122,54 +122,27 @@ main.flex-fill {
   width: 100%;
 }
 
-/* Department Top Navbar (themed with department colors) */
+/* Department Top Navbar */
 .dept-navbar {
   width: 100%;
-  background: #1e40af;
-  background: var(--dept-primary, var(--cms-primary, #1e40af));
-  border-bottom: 3px solid var(--dept-secondary, #0f172a);
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.12);
-  padding-top: 0.3rem;
-  padding-bottom: 0.3rem;
+  background: #ffffff;
+  border-bottom: 2px solid var(--dept-primary, var(--cms-primary));
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
 }
 
 .dept-navbar .nav-link {
-  color: rgba(255, 255, 255, 0.92);
+  color: #334155;
   font-weight: 500;
-  padding: 0.62rem 0.9rem;
+  padding: 0.7rem 0.95rem;
   border-radius: 0.4rem;
   white-space: nowrap;
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .dept-navbar .nav-link:hover,
-.dept-navbar .nav-link:focus {
-  color: #ffffff;
-  background-color: var(--dept-accent, #0284c7);
-}
-
 .dept-navbar .nav-link.active {
-  color: #ffffff;
-  font-weight: 600;
-  background-color: var(--dept-secondary, #0f172a);
-  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.85);
-}
-
-.dept-navbar .dropdown-menu {
-  border-color: var(--cms-border);
-  margin-top: 0.35rem;
-}
-
-.dept-navbar .dropdown-item:hover,
-.dept-navbar .dropdown-item:focus {
-  background-color: rgba(30, 64, 175, 0.08);
-  color: var(--dept-primary, var(--cms-primary, #1e40af));
-}
-
-.dept-navbar .dropdown-item.active,
-.dept-navbar .dropdown-item:active {
-  background-color: var(--dept-primary, var(--cms-primary, #1e40af));
-  color: #ffffff;
+  color: var(--dept-primary, var(--cms-primary));
+  background-color: rgba(30, 64, 175, 0.07);
 }
 
 @media (min-width: 992px) {

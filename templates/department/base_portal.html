@@ -60,10 +60,10 @@
 </section>
 
 <!-- 2. DEPARTMENT TOP NAVBAR -->
-<nav class="navbar navbar-expand-lg navbar-dark dept-navbar w-100 mb-4">
+<nav class="navbar navbar-expand-lg dept-navbar w-100 mb-4">
   <div class="container-fluid px-2 px-lg-3">
-    <a class="navbar-brand fw-bold small text-uppercase text-white d-lg-none"
-      href="{% url 'departments:portal_home' dept_slug=department.slug %}">
+    <a class="navbar-brand fw-bold small text-uppercase d-lg-none"
+      href="{% url 'departments:portal_home' dept_slug=department.slug %}" style="color: var(--dept-primary);">
       {{ department.code }} Menu
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#deptTopNav">
@@ -116,8 +116,8 @@
       </ul>
       <form method="get" action="{% url 'core:dept_search' dept_slug=department.slug %}" class="d-flex flex-shrink-0 ms-lg-2 my-2 my-lg-0" role="search">
         <div class="input-group input-group-sm">
-          <input type="search" name="q" class="form-control border-0" placeholder="Search {{ department.code }}…" aria-label="Search {{ department.name }}" style="max-width: 170px;">
-          <button class="btn btn-light border-0" type="submit" title="Search"><i class="bi bi-search"></i></button>
+          <input type="search" name="q" class="form-control" placeholder="Search {{ department.code }}…" aria-label="Search {{ department.name }}" style="max-width: 170px;">
+          <button class="btn btn-outline-secondary" type="submit" title="Search"><i class="bi bi-search"></i></button>
         </div>
       </form>
     </div>
