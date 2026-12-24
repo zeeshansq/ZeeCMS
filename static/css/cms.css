@@ -124,6 +124,7 @@ main.flex-fill {
 
 /* Department Top Navbar */
 .dept-navbar {
+  width: 100%;
   background: #ffffff;
   border-bottom: 2px solid var(--dept-primary, var(--cms-primary));
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
@@ -134,6 +135,7 @@ main.flex-fill {
   font-weight: 500;
   padding: 0.7rem 0.95rem;
   border-radius: 0.4rem;
+  white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
