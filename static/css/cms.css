@@ -606,3 +606,44 @@ main.flex-fill {
     height: 36px;
   }
 }
+
+/* Offline Bootstrap Icon Autocomplete Dropdown */
+.cms-icon-picker-dropdown {
+  position: absolute;
+  z-index: 1080;
+  max-height: 240px;
+  max-width: 300px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid var(--cms-border);
+  border-radius: 0.5rem;
+  padding: 0.25rem;
+}
+
+.cms-icon-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: #1e293b;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cms-icon-opt:hover,
+.cms-icon-opt.is-active {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.cms-icon-opt-glyph {
+  font-size: 1.05rem;
+  width: 1.3rem;
+  text-align: center;
+  flex-shrink: 0;
+}

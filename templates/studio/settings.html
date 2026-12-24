@@ -1,4 +1,5 @@
 {% extends 'studio/base_studio.html' %}
+{% load static %}
 {% block studio_title %}Portal Settings{% endblock %}
 {% block studio_content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -184,4 +185,8 @@
     <button type="submit" class="btn btn-primary btn-lg px-4"><i class="bi bi-check2-circle me-2"></i>Save Portal Configuration</button>
   </div>
 </form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/cms-icon-picker.js' %}"></script>
 {% endblock %}

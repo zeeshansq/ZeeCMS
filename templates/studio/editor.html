@@ -457,6 +457,19 @@
             </div>
           </div>
 
+          <!-- Wrap non-link element (e.g., span, badge, text, table cell content) in a link -->
+          <div id="addLinkWrapBox" class="d-none border border-success border-opacity-25 rounded p-2 bg-dark mb-2">
+            <div class="small fw-bold text-success mb-2"><i class="bi bi-link-45deg me-1"></i>Add Link</div>
+            <div class="d-grid gap-1">
+              <button type="button" class="btn btn-sm btn-outline-success" id="btnWrapInLink">
+                <i class="bi bi-link-45deg me-1"></i>Turn into Link
+              </button>
+              <button type="button" class="btn btn-sm btn-success fw-semibold" id="btnWrapAndAttachFile">
+                <i class="bi bi-folder2-open me-1"></i>Link to File Store
+              </button>
+            </div>
+          </div>
+
           <!-- Link & File Store Attach Tools -->
           <div id="linkToolsBox" class="d-none border border-success border-opacity-50 rounded p-2 bg-dark mb-2">
             <div class="small fw-bold text-success mb-2"><i class="bi bi-link-45deg me-1"></i>Link / File Store Tools</div>
@@ -674,6 +687,7 @@
       fromElement: false,
       storageManager: false,
       noticeOnUnload: true,
+      cssIcons: '',
       panels: { defaults: [] },
       blockManager: { appendTo: '#blocks-list-mount' },
       layerManager: { appendTo: '#left-layers' },
@@ -985,6 +999,24 @@
       const idx = parent.components().indexOf(sel);
       if (idx >= 0 && idx < parent.components().length - 1) { sel.move(parent, { at: idx + 1 }); ed.select(sel); }
     });
+    // Reliable inline Rich Text Editor activation for GrapesJS 0.21+ (no 'core:open-rte' command)
+    function openInlineRte(comp) {
+      if (!comp) return;
+      comp.set({ editable: true, textable: true });
+      editor.select(comp);
+      const view = comp.getView && comp.getView();
+      if (!view || !view.el) return;
+      try {
+        if (typeof view.onActive === 'function') {
+          view.onActive(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+        } else if (editor.RichTextEditor && typeof editor.RichTextEditor.enable === 'function') {
+          editor.RichTextEditor.enable(view, view.el);
+        }
+      } catch (_) {}
+      view.el.setAttribute('contenteditable', 'true');
+      view.el.focus();
+    }
+
     editor.Commands.add('cms-edit-el', ed => {
       const sel = ed.getSelected();
       if (!sel) return;
@@ -994,8 +1026,7 @@
         document.getElementById('linkAttachBanner').classList.add('d-none');
         bootstrap.Modal.getOrCreateInstance(document.getElementById('filePickerModal')).show();
       } else {
-        sel.set({ editable: true, textable: true });
-        ed.runCommand('core:open-rte');
+        openInlineRte(sel);
       }
     });
     editor.on('component:selected', comp => {
@@ -1203,15 +1234,7 @@
     }
 
     function focusInlineEdit(comp) {
-      if (!comp) return;
-      comp.set({ editable: true, textable: true });
-      editor.select(comp);
-      const view = comp.getView && comp.getView();
-      if (view && view.el) {
-        view.el.setAttribute('contenteditable', 'true');
-        view.el.focus();
-      }
-      editor.runCommand('core:open-rte');
+      openInlineRte(comp);
     }
 
     document.getElementById('btnFaqToggle').onclick = () => {
@@ -1486,7 +1509,63 @@
       const link = getSelectedLink(sel);
       document.getElementById('linkToolsBox').classList.toggle('d-none', !link);
       if (link) syncLinkUI(link);
+
+      // Show "Add Link" box on wrappable non-link elements (span, badge, p, h1-h6, td/th contents, etc.)
+      const wrapBox = document.getElementById('addLinkWrapBox');
+      const selTag = sel ? (sel.get('tagName') || '').toLowerCase() : '';
+      const canWrapInLink = !!(sel && !link && !img && !['body', 'wrapper', 'html', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'ul', 'ol', 'hr', 'br', 'details'].includes(selTag));
+      if (wrapBox) wrapBox.classList.toggle('d-none', !canWrapInLink);
     }
+
+    function wrapSelectedInLink() {
+      const sel = editor.getSelected();
+      if (!sel) return null;
+      const existing = getSelectedLink(sel);
+      if (existing) return existing;
+      const tag = (sel.get('tagName') || '').toLowerCase();
+      const viewEl = sel.getView && sel.getView() ? sel.getView().el : null;
+
+      // For table cells or list items, wrap inner contents so HTML stays valid
+      if (tag === 'td' || tag === 'th' || tag === 'li') {
+        const innerHtml = viewEl ? viewEl.innerHTML : (sel.getInnerHTML ? sel.getInnerHTML() : '');
+        sel.components(`<a href="#" class="text-decoration-none">${innerHtml}</a>`);
+        const newLink = sel.find('a')[0] || null;
+        if (newLink) {
+          editor.select(newLink);
+          updateTableToolsVisibility();
+        }
+        return newLink;
+      }
+
+      const parent = sel.parent ? sel.parent() : null;
+      if (!parent) return null;
+      const idx = parent.components().indexOf(sel);
+      const outerHtml = viewEl ? viewEl.outerHTML : (sel.toHTML ? sel.toHTML() : '');
+      const added = parent.components().add(`<a href="#" class="text-decoration-none">${outerHtml}</a>`, { at: idx });
+      const newLink = Array.isArray(added) ? added[0] : added;
+      sel.remove();
+      if (newLink) {
+        editor.select(newLink);
+        updateTableToolsVisibility();
+      }
+      return newLink;
+    }
+
+    document.getElementById('btnWrapInLink').onclick = () => {
+      const lnk = wrapSelectedInLink();
+      if (lnk) {
+        CmsUI.toast('Wrapped in link — enter a URL or attach a file below.', 'success');
+        document.getElementById('linkHrefInput').focus();
+      }
+    };
+    document.getElementById('btnWrapAndAttachFile').onclick = () => {
+      const lnk = wrapSelectedInLink();
+      if (lnk) {
+        attachTargetLink = lnk;
+        document.getElementById('linkAttachBanner').classList.remove('d-none');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('filePickerModal')).show();
+      }
+    };
 
     editor.on('component:selected', updateTableToolsVisibility);
     editor.on('component:deselected', updateTableToolsVisibility);
@@ -1494,15 +1573,7 @@
     document.getElementById('btnEditCellText').onclick = () => {
       const sel = editor.getSelected();
       const cell = findAncestorTag(sel, ['td', 'th']);
-      if (!cell) return;
-      cell.set({ editable: true, textable: true });
-      editor.select(cell);
-      const view = cell.getView && cell.getView();
-      if (view && view.el) {
-        view.el.setAttribute('contenteditable', 'true');
-        view.el.focus();
-      }
-      editor.runCommand('core:open-rte');
+      if (cell) openInlineRte(cell);
     };
 
     function cloneStyledCell(refCell, placeholderText, fallbackTag) {

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Org Settings & Common Navbar — {{ org_settings.short_name }}{% endblock %}
 {% block content %}
 <div class="container py-4">
@@ -317,4 +318,8 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/cms-icon-picker.js' %}"></script>
 {% endblock %}
