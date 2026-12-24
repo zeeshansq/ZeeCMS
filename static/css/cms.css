@@ -357,3 +357,78 @@ main.flex-fill {
   color: #94a3b8;
   font-size: 0.875rem;
 }
+
+/* News Ticker Pause Control & Reduced Motion */
+.ticker-toggle-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  padding: 0;
+  cursor: pointer;
+}
+.ticker-toggle-btn:hover { background: rgba(255, 255, 255, 0.26); }
+.news-ticker-viewport.is-paused .news-ticker-track,
+.news-ticker-viewport:focus-within .news-ticker-track {
+  animation-play-state: paused;
+}
+
+/* Back to Top Floating Button */
+.back-to-top-btn {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1030;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
+}
+
+/* Drag-and-Drop Multi-File Upload Zone */
+.upload-dropzone {
+  border: 2px dashed #94a3b8;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.upload-dropzone.is-dragover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+/* Clean Print Stylesheet for Official PNRA Documents */
+@media print {
+  .common-topbar,
+  .dept-navbar,
+  .dept-left-menu,
+  .news-ticker-card,
+  .site-footer,
+  #globalAnnouncementBar,
+  .back-to-top-btn,
+  .no-print,
+  aside {
+    display: none !important;
+  }
+  body { background: #ffffff !important; }
+  section[class*="col-"] { width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }
+  .dept-body-card { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  .dept-hero { background: #0f3a6d !important; color: #000000 !important; -webkit-print-color-adjust: exact; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-ticker-track { animation: none !important; }
+  .news-ticker-viewport { overflow-y: auto; }
+}

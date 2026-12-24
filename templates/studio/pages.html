@@ -45,7 +45,7 @@
                 <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="set_home"><input type="hidden" name="page_id" value="{{ p.id }}"><button class="btn btn-sm btn-outline-info" title="Set as Homepage"><i class="bi bi-house"></i></button></form>
               {% endif %}
               <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="duplicate"><input type="hidden" name="page_id" value="{{ p.id }}"><button class="btn btn-sm btn-outline-secondary" title="Duplicate"><i class="bi bi-copy"></i></button></form>
-              <form method="post" class="d-inline" onsubmit="return confirm('Delete this page?');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="page_id" value="{{ p.id }}"><button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+              <form method="post" class="d-inline" data-confirm="Delete page '{{ p.title }}'?" data-confirm-title="Delete Page">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="page_id" value="{{ p.id }}"><button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
             </td>
           </tr>
         {% empty %}

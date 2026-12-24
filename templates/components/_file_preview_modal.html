@@ -1,0 +1,54 @@
+<!-- Shared Inline File Preview Modal (images & PDFs, 100% offline) -->
+<div class="modal fade" id="filePreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title fw-bold" id="filePreviewTitle">File Preview</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center p-3" id="filePreviewBody"></div>
+      <div class="modal-footer py-2">
+        <a href="#" id="filePreviewOpen" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-up-right me-1"></i>Open</a>
+        <a href="#" id="filePreviewDl" class="btn btn-sm btn-primary"><i class="bi bi-download me-1"></i>Download</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  function previewFile(url, title, type) {
+    var modalEl = document.getElementById('filePreviewModal');
+    if (!modalEl) return;
+    document.getElementById('filePreviewTitle').textContent = title;
+    document.getElementById('filePreviewOpen').href = url;
+    document.getElementById('filePreviewDl').href = url + '?download=1';
+    var body = document.getElementById('filePreviewBody');
+    body.innerHTML = '';
+    if (type === 'image') {
+      var img = document.createElement('img');
+      img.src = url;
+      img.alt = title;
+      img.className = 'img-fluid rounded shadow-sm';
+      img.style.maxHeight = '70vh';
+      body.appendChild(img);
+    } else {
+      var frame = document.createElement('iframe');
+      frame.src = url;
+      frame.title = title;
+      frame.style.width = '100%';
+      frame.style.height = '70vh';
+      frame.style.border = '0';
+      body.appendChild(frame);
+    }
+    var bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    bsModal.show();
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    var modalEl = document.getElementById('filePreviewModal');
+    if (modalEl) {
+      modalEl.addEventListener('hidden.bs.modal', function () {
+        var body = document.getElementById('filePreviewBody');
+        if (body) body.innerHTML = '';
+      });
+    }
+  });
+</script>

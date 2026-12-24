@@ -15,6 +15,25 @@
   </div>
 </div>
 
+{% if stats.pages_published == 0 or stats.nav_top == 0 or not department.hero_subtitle %}
+<div class="card border-primary border-opacity-25 bg-primary-subtle bg-opacity-25 rounded-3 mb-4">
+  <div class="card-body py-3">
+    <div class="fw-bold small mb-2"><i class="bi bi-rocket-takeoff me-1 text-primary"></i>Directorate Setup Checklist</div>
+    <div class="d-flex flex-wrap gap-3 small">
+      <a href="{% url 'departments:studio_settings' dept_slug=department.slug %}" class="text-decoration-none {% if department.hero_subtitle %}text-success{% else %}text-dark fw-semibold{% endif %}">
+        <i class="bi {% if department.hero_subtitle %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>1. Configure hero &amp; logo
+      </a>
+      <a href="{% url 'departments:studio_pages' dept_slug=department.slug %}" class="text-decoration-none {% if stats.pages_published > 0 %}text-success{% else %}text-dark fw-semibold{% endif %}">
+        <i class="bi {% if stats.pages_published > 0 %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>2. Publish first page
+      </a>
+      <a href="{% url 'departments:studio_nav' dept_slug=department.slug %}" class="text-decoration-none {% if stats.nav_top > 0 %}text-success{% else %}text-dark fw-semibold{% endif %}">
+        <i class="bi {% if stats.nav_top > 0 %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>3. Add menu links
+      </a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 <div class="row g-3 mb-4">
   <div class="col-6 col-xl-3">
     <div class="card border-0 shadow-sm rounded-3 p-3">

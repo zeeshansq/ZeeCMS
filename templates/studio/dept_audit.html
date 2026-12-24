@@ -14,6 +14,7 @@
     </select>
     <input type="search" name="q" value="{{ text_q }}" class="form-control form-control-sm" placeholder="Search activity…">
     <button class="btn btn-sm btn-primary">Filter</button>
+    <a href="?status={{ status_q|urlencode }}&q={{ text_q|urlencode }}&export=csv" class="btn btn-sm btn-outline-success text-nowrap"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
   </form>
 </div>
 
@@ -50,5 +51,14 @@
       </tbody>
     </table>
   </div>
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center small py-2">
+      <span class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} total)</span>
+      <div class="btn-group btn-group-sm">
+        {% if page_obj.has_previous %}<a class="btn btn-outline-secondary" href="?page={{ page_obj.previous_page_number }}&status={{ status_q|urlencode }}&q={{ text_q|urlencode }}">Previous</a>{% endif %}
+        {% if page_obj.has_next %}<a class="btn btn-outline-secondary" href="?page={{ page_obj.next_page_number }}&status={{ status_q|urlencode }}&q={{ text_q|urlencode }}">Next</a>{% endif %}
+      </div>
+    </div>
+  {% endif %}
 </div>
 {% endblock %}

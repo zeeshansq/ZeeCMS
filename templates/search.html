@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Search: {{ query|default:"All" }} — {{ org_settings.short_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h1 class="h3 fw-bold mb-1"><i class="bi bi-search text-primary me-2"></i>Search Results</h1>
+      <p class="text-muted small mb-0">
+        {% if scope_dept %}Showing published results strictly inside <strong>{{ scope_dept.name }}</strong>{% else %}Showing published results across all active directorates{% endif %}
+        {% if query %} for "<strong>{{ query }}</strong>"{% endif %}.
+      </p>
+    </div>
+    <form method="get" class="d-flex gap-2">
+      <input type="search" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search pages, news, files…" style="min-width: 260px;">
+      <button class="btn btn-sm btn-primary">Search</button>
+    </form>
+  </div>
+
+  {% if not query %}
+    <div class="alert alert-info">Type a keyword above to search published pages, announcements, and public files.</div>
+  {% else %}
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3">
+          <div class="card-header bg-white fw-bold py-2"><i class="bi bi-file-earmark-richtext text-primary me-2"></i>Pages ({{ pages|length }})</div>
+          <div class="list-group list-group-flush">
+            {% for p in pages %}
+              <a href="{{ p.get_absolute_url }}" class="list-group-item list-group-item-action">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge" style="background: {{ p.department.primary_color }};">{{ p.department.code }}</span>
+                  <span class="fw-semibold small">{{ p.title }}</span>
+                </div>
+                {% if p.summary %}<div class="text-muted small">{{ p.summary|truncatechars:100 }}</div>{% endif %}
+              </a>
+            {% empty %}
+              <div class="list-group-item text-muted small py-3">No matching pages found.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+          <div class="card-header bg-white fw-bold py-2"><i class="bi bi-newspaper text-warning me-2"></i>News &amp; Notices ({{ news_items|length }})</div>
+          <div class="list-group list-group-flush">
+            {% for n in news_items %}
+              <a href="{{ n.get_url }}" class="list-group-item list-group-item-action">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge" style="background: {{ n.department.primary_color }};">{{ n.department.code }}</span>
+                  <span class="badge {{ n.badge_class }}">{{ n.get_category_display }}</span>
+                  <small class="text-muted ms-auto">{{ n.publish_date|date:"M d, Y" }}</small>
+                </div>
+                <div class="fw-semibold small">{{ n.title }}</div>
+              </a>
+            {% empty %}
+              <div class="list-group-item text-muted small py-3">No matching news found.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3">
+          <div class="card-header bg-white fw-bold py-2"><i class="bi bi-folder2-open text-success me-2"></i>Public Files ({{ files|length }})</div>
+          <div class="list-group list-group-flush">
+            {% for f in files %}
+              <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                <div class="min-w-0">
+                  <div class="d-flex align-items-center gap-2">
+                    <i class="bi {{ f.icon_class }}"></i>
+                    <span class="fw-semibold small text-truncate">{{ f.title }}</span>
+                    <span class="badge bg-light text-dark border">{{ f.department.code }}</span>
+                  </div>
+                  <div class="text-muted" style="font-size: 0.72rem;">{{ f.original_name }} · {{ f.size_display }}</div>
+                </div>
+                <a href="{{ f.get_public_url }}?download=1" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>
+              </div>
+            {% empty %}
+              <div class="list-group-item text-muted small py-3">No matching public files found.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

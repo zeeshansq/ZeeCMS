@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Users & Roles — {{ org_settings.short_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="bi bi-people-fill text-primary me-2"></i>Users &amp; Directorate Roles</h2>
+      <p class="text-muted mb-0">Create accounts, assign isolated directorate portals, reset passwords, or disable access.</p>
+    </div>
+    <a href="{% url 'core:org_dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Admin Hub</a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white fw-bold py-3">Create New User</div>
+        <div class="card-body">
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_user">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Username</label>
+              <input type="text" name="username" class="form-control form-control-sm" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Email</label>
+              <input type="email" name="email" class="form-control form-control-sm">
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Password (min 6 chars)</label>
+              <input type="password" name="password" class="form-control form-control-sm" minlength="6" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Role</label>
+              <select name="role" class="form-select form-select-sm">
+                {% for k, lbl in role_choices %}<option value="{{ k }}">{{ lbl }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Assigned Directorate</label>
+              <select name="department" class="form-select form-select-sm">
+                <option value="">— All Org (Org Admin only) —</option>
+                {% for d in departments %}<option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Job Title</label>
+              <input type="text" name="job_title" class="form-control form-control-sm" placeholder="e.g. Portal Officer">
+            </div>
+            <button class="btn btn-primary btn-sm w-100"><i class="bi bi-person-plus me-1"></i>Create Account</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small">
+              <tr><th>User</th><th>Role</th><th>Directorate</th><th>Status</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+              {% for u in users %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold small">{{ u.username }}</div>
+                    <div class="text-muted" style="font-size: 0.72rem;">{{ u.profile.job_title|default:u.email|default:"—" }}</div>
+                  </td>
+                  <td class="small">{{ u.profile.get_role_display|default:"Superuser" }}</td>
+                  <td>
+                    {% if u.profile and u.profile.department %}
+                      <span class="badge" style="background: {{ u.profile.department.primary_color }};">{{ u.profile.department.code }}</span>
+                    {% else %}
+                      <span class="badge bg-dark">ALL ORG</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if u.is_active %}<span class="badge bg-success-subtle text-success border">Active</span>
+                    {% else %}<span class="badge bg-secondary">Disabled</span>{% endif %}
+                  </td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#editUser{{ u.id }}"><i class="bi bi-pencil"></i></button>
+                    {% if u.id != request.user.id %}
+                      <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="toggle_active"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-sm btn-outline-secondary" title="Enable/Disable"><i class="bi bi-power"></i></button></form>
+                    {% endif %}
+                  </td>
+                </tr>
+                <tr class="collapse" id="editUser{{ u.id }}">
+                  <td colspan="5" class="bg-light">
+                    <form method="post" class="row g-2 p-2">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="update_user">
+                      <input type="hidden" name="user_id" value="{{ u.id }}">
+                      <div class="col-md-3">
+                        <select name="role" class="form-select form-select-sm">
+                          {% for k, lbl in role_choices %}<option value="{{ k }}" {% if u.profile and u.profile.role == k %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+                        </select>
+                      </div>
+                      <div class="col-md-3">
+                        <select name="department" class="form-select form-select-sm">
+                          <option value="">All Org</option>
+                          {% for d in departments %}<option value="{{ d.id }}" {% if u.profile and u.profile.department_id == d.id %}selected{% endif %}>{{ d.code }}</option>{% endfor %}
+                        </select>
+                      </div>
+                      <div class="col-md-3"><input type="text" name="job_title" value="{{ u.profile.job_title|default:'' }}" class="form-control form-control-sm" placeholder="Job title"></div>
+                      <div class="col-md-3"><input type="password" name="new_password" class="form-control form-control-sm" placeholder="Reset password (opt.)"></div>
+                      <div class="col-12 text-end"><button class="btn btn-sm btn-success">Save Changes</button></div>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

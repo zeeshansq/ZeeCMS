@@ -119,14 +119,13 @@
         {% for item in dept_top_nav %}
         {% if item.active_children %}
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+          <a class="nav-link dropdown-toggle {% if active_page %}{% for ch in item.active_children %}{% if ch.target_page_id == active_page.id %}active{% endif %}{% endfor %}{% endif %}" href="#" data-bs-toggle="dropdown">
             {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}{{ item.label }}
           </a>
           <ul class="dropdown-menu shadow-sm border">
             {% for child in item.active_children %}
             <li>
-              <a class="dropdown-item" href="{{ child.get_url }}" {% if child.open_in_new_tab %}target="_blank"
-                rel="noopener" {% endif %}>
+              <a class="dropdown-item {% if active_page and child.target_page_id == active_page.id %}active{% endif %}" href="{{ child.get_url }}" {% if child.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}>
                 {% if child.icon %}<i class="bi {{ child.icon }} me-2 text-muted"></i>{% endif %}{{ child.label }}
               </a>
             </li>
@@ -135,7 +134,7 @@
         </li>
         {% else %}
         <li class="nav-item">
-          <a class="nav-link" href="{{ item.get_url }}" {% if item.open_in_new_tab %}target="_blank" rel="noopener" {% endif %}>
+          <a class="nav-link {% if active_page and item.target_page_id == active_page.id %}active{% endif %}" href="{{ item.get_url }}" {% if item.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}>
             {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}{{ item.label }}
           </a>
         </li>
@@ -154,6 +153,12 @@
           </a>
         </li>
       </ul>
+      <form method="get" action="{% url 'core:dept_search' dept_slug=department.slug %}" class="d-flex my-2 my-lg-0" role="search">
+        <div class="input-group input-group-sm">
+          <input type="search" name="q" class="form-control" placeholder="Search {{ department.code }}…" aria-label="Search {{ department.name }}" style="max-width: 170px;">
+          <button class="btn btn-outline-secondary" type="submit" title="Search"><i class="bi bi-search"></i></button>
+        </div>
+      </form>
     </div>
   </div>
 </nav>
@@ -213,13 +218,17 @@
     {% if department.show_news_sidebar %}
     <aside class="col-lg-2 col-xl-2">
       <div class="news-ticker-card sticky-top" style="top: 72px;">
-        <div class="news-ticker-header d-flex align-items-center justify-content-between">
-          <span><i class="bi bi-broadcast-pin me-2 text-warning"></i>{{ department.news_sidebar_title }}</span>
-          <a href="{% url 'departments:news_list' dept_slug=department.slug %}"
-            class="text-white-50 small text-decoration-none">View all</a>
+        <div class="news-ticker-header d-flex align-items-center justify-content-between gap-1">
+          <span class="text-truncate"><i class="bi bi-broadcast-pin me-1 text-warning"></i>{{ department.news_sidebar_title }}</span>
+          <div class="d-flex align-items-center gap-1">
+            {% if ticker_news %}
+              <button type="button" id="tickerToggleBtn" class="ticker-toggle-btn" aria-pressed="false" aria-label="Pause ticker" title="Pause / Resume"><i class="bi bi-pause-fill"></i></button>
+            {% endif %}
+            <a href="{% url 'departments:news_list' dept_slug=department.slug %}" class="text-white-50 small text-decoration-none">All</a>
+          </div>
         </div>
         {% if ticker_news %}
-        <div class="news-ticker-viewport {% if department.news_pause_on_hover %}pause-hover{% endif %}"
+        <div id="newsTickerViewport" class="news-ticker-viewport {% if department.news_pause_on_hover %}pause-hover{% endif %}"
           style="--ticker-duration: {{ department.news_ticker_speed }}s;">
           <div class="news-ticker-track">
             {% for n in ticker_news %}

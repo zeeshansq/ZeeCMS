@@ -87,6 +87,12 @@
           </li>
           {% endfor %}
         </ul>
+        <form method="get" action="{% url 'core:search' %}" class="d-flex me-lg-2 my-2 my-lg-0" role="search">
+          <div class="input-group input-group-sm">
+            <input type="search" name="q" value="{{ request.GET.q|default:'' }}" class="form-control bg-dark text-white border-secondary" placeholder="Search portal…" aria-label="Search organization portal" style="max-width: 170px;">
+            <button class="btn btn-outline-secondary text-light" type="submit" title="Search"><i class="bi bi-search"></i></button>
+          </div>
+        </form>
         <div class="d-flex align-items-center gap-2">
           {% if user.is_authenticated %}
           {% if is_org_admin %}
@@ -176,6 +182,24 @@
     </div>
   </footer>
   {% endblock %}
+
+  <!-- Reusable Toast Container & Confirm Modal -->
+  <div id="cmsToastContainer" class="toast-container position-fixed bottom-0 end-0 p-3 no-print" style="z-index: 1090;"></div>
+  <div class="modal fade no-print" id="cmsConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header py-2"><h6 class="modal-title fw-bold" id="cmsConfirmTitle">Please Confirm</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body small" id="cmsConfirmBody">Are you sure?</div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-sm btn-danger" id="cmsConfirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="button" id="backToTopBtn" class="btn btn-dark back-to-top-btn d-none no-print" title="Back to top" aria-label="Back to top">
+    <i class="bi bi-arrow-up"></i>
+  </button>
 
   <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'vendor/htmx/htmx.min.js' %}"></script>

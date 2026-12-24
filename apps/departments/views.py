@@ -1,6 +1,7 @@
 import json
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Max, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -149,11 +150,13 @@ def public_files(request, dept_slug):
             Q(title__icontains=query) | Q(description__icontains=query) | Q(original_name__icontains=query)
         )
 
+    files_page = Paginator(files_qs, 25).get_page(request.GET.get('page'))
     return render(request, 'department/files.html', {
         **_portal_context(department, request, active_section='files'),
         'folders': folders,
         'current_folder': current_folder,
-        'files': files_qs,
+        'files': files_page,
+        'page_obj': files_page,
         'categories': FileCategory.objects.filter(department=department),
         'selected_category': cat_slug,
         'search_query': query,
@@ -580,27 +583,33 @@ def studio_files(request, dept_slug):
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'upload':
-            uploaded = request.FILES.get('file')
-            if uploaded:
+            uploads = request.FILES.getlist('file')
+            if uploads:
                 folder_id = request.POST.get('folder') or None
                 cat_id = request.POST.get('category') or None
-                try:
-                    sf = store_department_file(
-                        department,
-                        uploaded,
-                        title=request.POST.get('title', ''),
-                        folder=FileFolder.objects.filter(pk=folder_id, department=department).first() if folder_id else None,
-                        category=FileCategory.objects.filter(pk=cat_id, department=department).first() if cat_id else None,
-                        description=request.POST.get('description', ''),
-                        alt_text=request.POST.get('alt_text', ''),
-                        is_public=request.POST.get('is_public') == 'on',
-                        user=request.user,
-                        request=request,
-                        source='studio',
-                    )
-                    messages.success(request, f'Uploaded "{sf.title}" to department file store.')
-                except ValidationError as exc:
-                    messages.error(request, str(exc.message))
+                folder = FileFolder.objects.filter(pk=folder_id, department=department).first() if folder_id else None
+                category = FileCategory.objects.filter(pk=cat_id, department=department).first() if cat_id else None
+                ok_count = 0
+                for uploaded in uploads:
+                    try:
+                        store_department_file(
+                            department,
+                            uploaded,
+                            title=request.POST.get('title', '') if len(uploads) == 1 else uploaded.name,
+                            folder=folder,
+                            category=category,
+                            description=request.POST.get('description', ''),
+                            alt_text=request.POST.get('alt_text', ''),
+                            is_public=request.POST.get('is_public') == 'on',
+                            user=request.user,
+                            request=request,
+                            source='studio',
+                        )
+                        ok_count += 1
+                    except ValidationError as exc:
+                        messages.error(request, f'{uploaded.name}: {exc.message}')
+                if ok_count:
+                    messages.success(request, f'Uploaded {ok_count} file(s) to department file store.')
         elif action == 'create_folder':
             name = request.POST.get('name', '').strip()
             parent_id = request.POST.get('parent') or None
@@ -669,12 +678,14 @@ def studio_files(request, dept_slug):
     if query:
         files_qs = files_qs.filter(Q(title__icontains=query) | Q(original_name__icontains=query))
 
+    files_page = Paginator(files_qs, 25).get_page(request.GET.get('page'))
     return render(request, 'studio/files.html', {
         'department': department,
         'all_folders': FileFolder.objects.filter(department=department).select_related('parent'),
         'categories': FileCategory.objects.filter(department=department),
         'color_choices': FileCategory.COLOR_CHOICES,
-        'files': files_qs,
+        'files': files_page,
+        'page_obj': files_page,
         'current_folder': current_folder,
         'selected_category': cat_slug,
         'search_query': query,

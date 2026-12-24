@@ -82,7 +82,10 @@
               {% endif %}
             </td>
             <td class="small text-muted">{{ f.size_display }}</td>
-            <td class="text-end">
+            <td class="text-end text-nowrap">
+              {% if f.file_type == 'image' or f.original_name|lower|slice:"-4:" == ".pdf" %}
+                <button type="button" class="btn btn-sm btn-outline-info" onclick="previewFile('{{ f.get_public_url }}', '{{ f.title|escapejs }}', '{{ f.file_type }}')" title="Preview"><i class="bi bi-eye"></i></button>
+              {% endif %}
               <a href="{{ f.get_public_url }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Open"><i class="bi bi-box-arrow-up-right"></i></a>
               <a href="{{ f.get_public_url }}?download=1" class="btn btn-sm btn-primary"><i class="bi bi-download me-1"></i>Download</a>
             </td>
@@ -93,4 +96,20 @@
       </tbody>
     </table>
   </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div class="d-flex justify-content-between align-items-center small pt-3 mt-2 border-top">
+      <span class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} files)</span>
+      <div class="btn-group btn-group-sm">
+        {% if page_obj.has_previous %}
+          <a class="btn btn-outline-secondary" href="?page={{ page_obj.previous_page_number }}{% if current_folder %}&folder={{ current_folder.id }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Previous</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a class="btn btn-outline-secondary" href="?page={{ page_obj.next_page_number }}{% if current_folder %}&folder={{ current_folder.id }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Next</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% include 'components/_file_preview_modal.html' %}
 {% endblock %}

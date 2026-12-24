@@ -228,6 +228,9 @@
 
     <!-- Save & Publish -->
     <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-sm btn-outline-info" id="btnPreviewPortal" title="Preview in Portal Frame">
+        <i class="bi bi-eye me-1"></i>Preview
+      </button>
       <a href="{{ page.get_absolute_url }}" target="_blank" class="btn btn-sm btn-outline-light" title="Open Live Page">
         <i class="bi bi-box-arrow-up-right"></i>
       </a>
@@ -258,6 +261,13 @@
 
     <!-- CENTER: CANVAS -->
     <div class="editor-canvas-wrap">
+      <div id="draftBackupBanner" class="d-none position-absolute top-0 start-50 translate-middle-x mt-2 px-3 py-2 bg-dark text-white border border-warning rounded-3 shadow d-flex align-items-center gap-3 small" style="z-index: 20;">
+        <span><i class="bi bi-clock-history text-warning me-1"></i>Local unsaved backup found from <strong id="draftBackupTime">earlier</strong>.</span>
+        <div class="d-flex gap-1">
+          <button type="button" class="btn btn-sm btn-warning py-0 px-2 fw-semibold" id="btnRestoreBackup">Restore</button>
+          <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" id="btnDiscardBackup">Discard</button>
+        </div>
+      </div>
       <div id="gjs"></div>
     </div>
 
@@ -563,15 +573,56 @@
                   <div class="fw-semibold small">Version v{{ rev.version_number }} — {{ rev.note }}</div>
                   <div class="text-muted" style="font-size: 0.74rem;">{{ rev.created_at|date:"M d, Y H:i" }}{% if rev.saved_by %} by {{ rev.saved_by.username }}{% endif %}</div>
                 </div>
-                <form method="post" action="{% url 'departments:page_revision_restore' dept_slug=department.slug page_id=page.id rev_id=rev.id %}">
+                <form method="post" action="{% url 'departments:page_revision_restore' dept_slug=department.slug page_id=page.id rev_id=rev.id %}" data-confirm="Restore version v{{ rev.version_number }}? Current unsaved canvas changes will be replaced." data-confirm-title="Restore Revision" data-confirm-label="Restore">
                   {% csrf_token %}
-                  <button class="btn btn-sm btn-outline-warning" onclick="return confirm('Restore version v{{ rev.version_number }}?')">Restore</button>
+                  <button class="btn btn-sm btn-outline-warning">Restore</button>
                 </form>
               </li>
             {% empty %}
               <li class="list-group-item text-center text-muted py-4 small">No saved revisions yet.</li>
             {% endfor %}
           </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PORTAL PREVIEW MODAL -->
+  <div class="modal fade" id="portalPreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-lg-down">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold"><i class="bi bi-eye text-info me-2"></i>Portal Preview — {{ page.title }}</h6>
+          <div class="d-flex align-items-center gap-2 ms-auto me-3">
+            <div class="btn-group btn-group-sm" id="previewDeviceGroup">
+              <button type="button" class="btn btn-dark active" data-pwidth="100%" title="Desktop"><i class="bi bi-display"></i></button>
+              <button type="button" class="btn btn-outline-secondary" data-pwidth="768px" title="Tablet"><i class="bi bi-tablet"></i></button>
+              <button type="button" class="btn btn-outline-secondary" data-pwidth="390px" title="Mobile"><i class="bi bi-phone"></i></button>
+            </div>
+            <a href="{{ page.get_absolute_url }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i>Open Tab</a>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body bg-secondary-subtle p-2 d-flex justify-content-center" style="height: 78vh; overflow: auto;">
+          <iframe id="portalPreviewFrame" title="Portal Preview" src="about:blank" class="bg-white border rounded shadow-sm h-100" style="width: 100%; transition: width 0.2s ease;"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Toast & Confirmation Modal (used by CmsUI inside standalone editor) -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="cmsToastContainer" style="z-index: 1090;"></div>
+  <div class="modal fade" id="cmsConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold" id="cmsConfirmTitle">Confirm Action</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body small" id="cmsConfirmBody">Are you sure?</div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-sm btn-danger" id="cmsConfirmOkBtn">Confirm</button>
         </div>
       </div>
     </div>
@@ -878,7 +929,7 @@
       });
     {% endfor %}
 
-    // Live block search filter
+    // Live block search filter (auto-expands categories while searching)
     document.getElementById('blockSearchInput').addEventListener('input', (e) => {
       const q = e.target.value.trim().toLowerCase();
       document.querySelectorAll('#blocks-list-mount .gjs-block').forEach(el => {
@@ -889,7 +940,85 @@
         const visible = Array.from(cat.querySelectorAll('.gjs-block')).some(b => b.style.display !== 'none');
         cat.style.display = visible ? '' : 'none';
       });
+      if (q) {
+        editor.BlockManager.getCategories().forEach(cat => cat.set('open', true));
+      }
     });
+
+    // Collapse secondary block categories by default (keep Text & Headings and Tables & Data open)
+    editor.on('load', () => {
+      const openByDefault = new Set(['Text & Headings', 'Tables & Data']);
+      editor.BlockManager.getCategories().forEach(cat => {
+        const label = cat.get('label') || cat.get('id') || '';
+        cat.set('open', openByDefault.has(label));
+      });
+    });
+
+    // Floating quick element toolbar on canvas (Up, Down, Duplicate, Edit, Delete)
+    editor.Commands.add('cms-move-up', ed => {
+      const sel = ed.getSelected();
+      if (!sel || !sel.parent) return;
+      const parent = sel.parent();
+      const idx = parent.components().indexOf(sel);
+      if (idx > 0) { sel.move(parent, { at: idx - 1 }); ed.select(sel); }
+    });
+    editor.Commands.add('cms-move-down', ed => {
+      const sel = ed.getSelected();
+      if (!sel || !sel.parent) return;
+      const parent = sel.parent();
+      const idx = parent.components().indexOf(sel);
+      if (idx >= 0 && idx < parent.components().length - 1) { sel.move(parent, { at: idx + 1 }); ed.select(sel); }
+    });
+    editor.Commands.add('cms-edit-el', ed => {
+      const sel = ed.getSelected();
+      if (!sel) return;
+      const tag = (sel.get('tagName') || '').toLowerCase();
+      if (tag === 'img') {
+        replaceTargetImg = sel;
+        document.getElementById('linkAttachBanner').classList.add('d-none');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('filePickerModal')).show();
+      } else {
+        sel.set({ editable: true, textable: true });
+        ed.runCommand('core:open-rte');
+      }
+    });
+    editor.on('component:selected', comp => {
+      if (!comp || !comp.get) return;
+      const tb = [
+        { attributes: { class: 'bi bi-arrow-up', title: 'Move Up' }, command: 'cms-move-up' },
+        { attributes: { class: 'bi bi-arrow-down', title: 'Move Down' }, command: 'cms-move-down' },
+        { attributes: { class: 'bi bi-copy', title: 'Duplicate' }, command: 'tlb-clone' },
+        { attributes: { class: 'bi bi-pencil', title: 'Edit / Replace' }, command: 'cms-edit-el' },
+        { attributes: { class: 'bi bi-trash', title: 'Delete' }, command: 'tlb-delete' },
+      ];
+      if (!comp.get('toolbar') || !comp.get('toolbar').some(b => b.command === 'cms-move-up')) {
+        comp.set('toolbar', tb);
+      }
+    });
+
+    // Double-click empty placeholder image on canvas to open File Store picker directly
+    function bindCanvasImageDblClick() {
+      const doc = editor.Canvas.getDocument();
+      if (!doc || doc.dataset.cmsImgBound === '1') return;
+      doc.dataset.cmsImgBound = '1';
+      doc.addEventListener('dblclick', e => {
+        const imgEl = e.target && e.target.closest ? e.target.closest('img') : null;
+        if (!imgEl) return;
+        const rawSrc = (imgEl.getAttribute('src') || '').trim();
+        if (rawSrc && !rawSrc.startsWith('data:image/svg+xml')) return;
+        e.preventDefault();
+        const wrapper = editor.getWrapper();
+        const match = wrapper.find('img').find(c => c.getView && c.getView() && c.getView().el === imgEl);
+        if (match) {
+          editor.select(match);
+          replaceTargetImg = match;
+          document.getElementById('linkAttachBanner').classList.add('d-none');
+          bootstrap.Modal.getOrCreateInstance(document.getElementById('filePickerModal')).show();
+        }
+      });
+    }
+    editor.on('load', bindCanvasImageDblClick);
+    editor.on('canvas:frame:load', bindCanvasImageDblClick);
 
     // Load initial content safely via Django json_script
     try {
@@ -1124,7 +1253,7 @@
       if (!d || !d.parent) return;
       const parent = d.parent();
       if (parent.find('details').length <= 1) {
-        alert('Cannot delete the last remaining FAQ item.');
+        CmsUI.toast('Cannot delete the last remaining FAQ item.', 'warning');
         return;
       }
       d.remove();
@@ -1449,7 +1578,7 @@
       if (!row) return;
       const parent = row.parent();
       if (parent && parent.components().length <= 1) {
-        alert('Cannot delete the last remaining row in this section.');
+        CmsUI.toast('Cannot delete the last remaining row in this section.', 'warning');
         return;
       }
       row.remove();
@@ -1461,7 +1590,7 @@
       const table = findAncestorTag(cell, ['table']);
       if (!cell || !row || !table) return;
       if (row.components().length <= 1) {
-        alert('Cannot delete the last remaining column.');
+        CmsUI.toast('Cannot delete the last remaining column.', 'warning');
         return;
       }
       const colIdx = row.components().indexOf(cell);
@@ -1499,7 +1628,7 @@
       const list = findAncestorTag(li, ['ul', 'ol']);
       if (!li || !list) return;
       if (list.components().length <= 1) {
-        alert('Cannot delete the last remaining list item.');
+        CmsUI.toast('Cannot delete the last remaining list item.', 'warning');
         return;
       }
       li.remove();
@@ -1589,19 +1718,72 @@
     document.getElementById('btnUndo').onclick = () => editor.UndoManager.undo();
     document.getElementById('btnRedo').onclick = () => editor.UndoManager.redo();
 
+    // Silent localStorage auto-save draft backup + restore banner
+    const draftStorageKey = 'zeecms_draft_{{ department.slug }}_{{ page.id }}';
+    let draftSaveTimer = null;
+    function scheduleLocalBackup() {
+      clearTimeout(draftSaveTimer);
+      draftSaveTimer = setTimeout(() => {
+        try {
+          localStorage.setItem(draftStorageKey, JSON.stringify({
+            title: document.getElementById('pageTitleInput').value,
+            html: editor.getHtml(),
+            css: editor.getCss(),
+            project_data: editor.getProjectData(),
+            savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          }));
+        } catch (_) {}
+      }, 2000);
+    }
+    function clearLocalBackup() {
+      clearTimeout(draftSaveTimer);
+      try { localStorage.removeItem(draftStorageKey); } catch (_) {}
+      const banner = document.getElementById('draftBackupBanner');
+      if (banner) banner.classList.add('d-none');
+    }
+    try {
+      const rawBackup = localStorage.getItem(draftStorageKey);
+      if (rawBackup) {
+        const parsed = JSON.parse(rawBackup);
+        if (parsed && (parsed.project_data || parsed.html)) {
+          document.getElementById('draftBackupTime').textContent = parsed.savedAt || 'earlier';
+          document.getElementById('draftBackupBanner').classList.remove('d-none');
+          document.getElementById('btnRestoreBackup').onclick = () => {
+            if (parsed.title) document.getElementById('pageTitleInput').value = parsed.title;
+            if (parsed.project_data && parsed.project_data.pages && parsed.project_data.pages.length) {
+              editor.loadProjectData(parsed.project_data);
+            } else {
+              editor.setComponents(parsed.html || '');
+              editor.setStyle(parsed.css || '');
+            }
+            CmsEditorState.set({ isDirty: true });
+            document.getElementById('draftBackupBanner').classList.add('d-none');
+            CmsUI.toast('Restored local backup. Save or Publish to persist.', 'success');
+          };
+          document.getElementById('btnDiscardBackup').onclick = () => {
+            clearLocalBackup();
+            CmsUI.toast('Local backup discarded.', 'info');
+          };
+        }
+      }
+    } catch (_) {}
+
     // Track unsaved edits in centralized editor state store
     editor.on('change:changesCount', () => {
       if (editor.getDirtyCount && editor.getDirtyCount() > 0) {
         CmsEditorState.set({ isDirty: true });
+        scheduleLocalBackup();
       }
     });
     document.getElementById('pageTitleInput').addEventListener('input', () => {
       CmsEditorState.set({ isDirty: true });
+      scheduleLocalBackup();
     });
 
     // Save function backed by CmsEditorState + standardized error handling
-    async function savePage(status) {
-      if (CmsEditorState.get('isSaving')) return;
+    async function savePage(status, opts) {
+      opts = opts || {};
+      if (CmsEditorState.get('isSaving')) return false;
       CmsEditorState.set({ isSaving: true });
       try {
         const data = await CmsUI.apiFetch(saveUrl, {
@@ -1614,19 +1796,51 @@
             project_data: editor.getProjectData(),
             status: status,
             note: status === 'published' ? 'Published via Visual Editor' : 'Draft saved',
-            save_revision: true,
+            save_revision: opts.saveRevision !== false,
           }),
         });
         currentPageStatus = data.status;
         if (editor.clearDirtyCount) editor.clearDirtyCount();
+        clearLocalBackup();
         CmsEditorState.set({ isSaving: false, isDirty: false, pageStatus: data.status, lastSavedAt: data.updated_at });
+        if (!opts.silent) {
+          CmsUI.toast(data.status === 'published' ? 'Page published successfully.' : 'Draft saved.', 'success');
+        }
+        return true;
       } catch (err) {
         CmsEditorState.set({ isSaving: false });
         document.getElementById('saveStatus').innerHTML = `<span class="text-danger">${CmsUI.escapeHtml(err.message || 'Save failed')}</span>`;
+        CmsUI.toast(err.message || 'Save failed.', 'danger');
+        return false;
       }
     }
     document.getElementById('btnSaveDraft').onclick = () => savePage('draft');
     document.getElementById('btnPublish').onclick = () => savePage('published');
+
+    // Live Portal Preview Modal (saves silently when dirty, preserves published/draft status)
+    document.getElementById('btnPreviewPortal').onclick = async () => {
+      if (CmsEditorState.get('isDirty')) {
+        const ok = await savePage(currentPageStatus, { silent: true, saveRevision: false });
+        if (!ok) return;
+      }
+      const frame = document.getElementById('portalPreviewFrame');
+      frame.src = "{{ page.get_absolute_url }}?preview_ts=" + Date.now();
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('portalPreviewModal')).show();
+    };
+    document.querySelectorAll('#previewDeviceGroup button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#previewDeviceGroup button').forEach(b => {
+          b.classList.remove('btn-dark', 'active');
+          b.classList.add('btn-outline-secondary');
+        });
+        btn.classList.remove('btn-outline-secondary');
+        btn.classList.add('btn-dark', 'active');
+        document.getElementById('portalPreviewFrame').style.width = btn.dataset.pwidth;
+      };
+    });
+    document.getElementById('portalPreviewModal').addEventListener('hidden.bs.modal', () => {
+      document.getElementById('portalPreviewFrame').src = 'about:blank';
+    });
 
     // Ctrl+S shortcut keeps current status instead of reverting
     document.addEventListener('keydown', e => {
@@ -1639,7 +1853,7 @@
     // Save selected block as Reusable Section
     document.getElementById('btnSaveSection').onclick = async () => {
       const sel = editor.getSelected();
-      if (!sel) { alert('Select a block on the canvas first.'); return; }
+      if (!sel) { CmsUI.toast('Select a block on the canvas first.', 'warning'); return; }
       const name = prompt('Name for this reusable section:');
       if (!name) return;
       try {
@@ -1650,7 +1864,7 @@
         });
         const data = await resp.json();
         if (!resp.ok || !data.ok) {
-          alert(data.error || 'Could not save reusable section.');
+          CmsUI.toast(data.error || 'Could not save reusable section.', 'danger');
           return;
         }
         editor.BlockManager.add('saved-sec-' + data.id, {
@@ -1658,9 +1872,9 @@
           category: data.category,
           content: sel.toHTML(),
         });
-        alert('Saved! It is now available in your Blocks panel under "Saved Sections".');
+        CmsUI.toast('Saved! Available in Blocks under "Saved Sections".', 'success');
       } catch (err) {
-        alert('Network error while saving section.');
+        CmsUI.toast('Network error while saving section.', 'danger');
       }
     };
 

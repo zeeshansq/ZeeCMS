@@ -102,7 +102,7 @@
               <div class="d-flex gap-1">
                 <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#editNews{{ n.id }}" title="Edit"><i class="bi bi-pencil"></i></button>
                 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_active"><input type="hidden" name="news_id" value="{{ n.id }}"><button class="btn btn-sm btn-outline-secondary" title="Show/Hide"><i class="bi bi-eye"></i></button></form>
-                <form method="post" onsubmit="return confirm('Delete news item?');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="news_id" value="{{ n.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                <form method="post" data-confirm="Delete news item '{{ n.title }}'?" data-confirm-title="Delete News">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="news_id" value="{{ n.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
               </div>
             </div>
             <div class="collapse mt-2" id="editNews{{ n.id }}">

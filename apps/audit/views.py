@@ -1,8 +1,31 @@
+import csv
+from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import render
 from apps.accounts.permissions import require_department_access, require_org_admin
 from apps.departments.models import Department
 from .models import AuditLog
+
+
+def _export_csv(qs, filename: str) -> HttpResponse:
+    resp = HttpResponse(content_type='text/csv; charset=utf-8')
+    resp['Content-Disposition'] = f'attachment; filename="{filename}"'
+    writer = csv.writer(resp)
+    writer.writerow(['Timestamp', 'User', 'Directorate', 'Action', 'Target Type', 'Target Label', 'Details', 'IP', 'Status'])
+    for log in qs[:5000]:
+        writer.writerow([
+            log.timestamp.strftime('%Y-%m-%d %H:%M:%S'),
+            log.actor_username or 'anonymous',
+            log.department.code if log.department_id and log.department else 'ORG',
+            log.action,
+            log.target_type,
+            log.target_label,
+            log.details,
+            log.ip_address or '',
+            log.status,
+        ])
+    return resp
 
 
 @require_org_admin
@@ -29,11 +52,14 @@ def org_audit_log(request):
             | Q(action__icontains=text_q)
         )
 
-    logs = qs[:250]
-    departments = Department.objects.all().order_by('order', 'name')
+    if request.GET.get('export') == 'csv':
+        return _export_csv(qs, 'pnra-org-audit-logs.csv')
+
+    page_obj = Paginator(qs, 40).get_page(request.GET.get('page'))
     return render(request, 'studio/org_audit.html', {
-        'logs': logs,
-        'departments': departments,
+        'logs': page_obj,
+        'page_obj': page_obj,
+        'departments': Department.objects.all().order_by('order', 'name'),
         'action_q': action_q,
         'status_q': status_q,
         'dept_q': dept_q,
@@ -56,9 +82,15 @@ def dept_audit_log(request, dept_slug):
             | Q(details__icontains=text_q)
             | Q(action__icontains=text_q)
         )
+
+    if request.GET.get('export') == 'csv':
+        return _export_csv(qs, f'pnra-{department.slug}-audit-logs.csv')
+
+    page_obj = Paginator(qs, 30).get_page(request.GET.get('page'))
     return render(request, 'studio/dept_audit.html', {
         'department': department,
-        'logs': qs[:200],
+        'logs': page_obj,
+        'page_obj': page_obj,
         'status_q': status_q,
         'text_q': text_q,
         'studio_tab': 'audit',

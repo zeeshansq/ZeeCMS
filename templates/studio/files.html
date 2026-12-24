@@ -29,7 +29,7 @@
             <a href="?folder={{ folder.id }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="text-decoration-none text-dark text-truncate flex-fill py-1">
               <i class="bi bi-folder2 text-warning me-1"></i>{{ folder.full_path }}
             </a>
-            <form method="post" onsubmit="return confirm('Delete folder?');">{% csrf_token %}<input type="hidden" name="action" value="delete_folder"><input type="hidden" name="folder_id" value="{{ folder.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x"></i></button></form>
+            <form method="post" data-confirm="Delete folder '{{ folder.name }}'? Files inside will move to Root." data-confirm-title="Delete Folder">{% csrf_token %}<input type="hidden" name="action" value="delete_folder"><input type="hidden" name="folder_id" value="{{ folder.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x"></i></button></form>
           </div>
         {% endfor %}
       </div>
@@ -46,7 +46,7 @@
             <a href="?category={{ cat.slug }}{% if current_folder %}&folder={{ current_folder.id }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="text-decoration-none flex-fill py-1">
               <span class="badge bg-{{ cat.color }}">{{ cat.name }}</span>
             </a>
-            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_category"><input type="hidden" name="category_id" value="{{ cat.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x"></i></button></form>
+            <form method="post" data-confirm="Delete category '{{ cat.name }}'? Files in this category will remain." data-confirm-title="Delete Category">{% csrf_token %}<input type="hidden" name="action" value="delete_category"><input type="hidden" name="category_id" value="{{ cat.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x"></i></button></form>
           </div>
         {% empty %}
           <div class="list-group-item text-muted">No categories yet.</div>
@@ -61,7 +61,7 @@
       <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div class="small fw-semibold">
           {% if current_folder %}<i class="bi bi-folder-open text-warning me-1"></i>{{ current_folder.full_path }}{% else %}All Department Files{% endif %}
-          <span class="text-muted">({{ files|length }})</span>
+          <span class="text-muted">({{ page_obj.paginator.count }})</span>
         </div>
         <form method="get" class="d-flex gap-2">
           {% if current_folder %}<input type="hidden" name="folder" value="{{ current_folder.id }}">{% endif %}
@@ -108,12 +108,15 @@
                     </button>
                   </form>
                 </td>
-                <td class="text-end">
+                <td class="text-end text-nowrap">
+                  {% if f.file_type == 'image' or f.original_name|lower|slice:"-4:" == ".pdf" %}
+                    <button type="button" class="btn btn-sm btn-outline-info" onclick="previewFile('{{ f.get_public_url }}', '{{ f.title|escapejs }}', '{{ f.file_type }}')" title="Preview"><i class="bi bi-eye"></i></button>
+                  {% endif %}
                   <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyFileUrl('{{ f.get_public_url }}', this)" title="Copy link">
                     <i class="bi bi-link-45deg me-1"></i>Copy Link
                   </button>
                   <a href="{{ f.get_public_url }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Open"><i class="bi bi-box-arrow-up-right"></i></a>
-                  <form method="post" class="d-inline" onsubmit="return confirm('Delete this file permanently?');">{% csrf_token %}<input type="hidden" name="action" value="delete_file"><input type="hidden" name="file_id" value="{{ f.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                  <form method="post" class="d-inline" data-confirm="Permanently delete '{{ f.title }}'?" data-confirm-title="Delete File">{% csrf_token %}<input type="hidden" name="action" value="delete_file"><input type="hidden" name="file_id" value="{{ f.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
                 </td>
               </tr>
             {% empty %}
@@ -122,9 +125,24 @@
           </tbody>
         </table>
       </div>
+      {% if page_obj.paginator.num_pages > 1 %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center small py-2">
+          <span class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} total)</span>
+          <div class="btn-group btn-group-sm">
+            {% if page_obj.has_previous %}
+              <a class="btn btn-outline-secondary" href="?page={{ page_obj.previous_page_number }}{% if current_folder %}&folder={{ current_folder.id }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Previous</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+              <a class="btn btn-outline-secondary" href="?page={{ page_obj.next_page_number }}{% if current_folder %}&folder={{ current_folder.id }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">Next</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
     </div>
   </div>
 </div>
+
+{% include 'components/_file_preview_modal.html' %}
 
 <!-- Upload Modal -->
 <div class="modal fade" id="uploadModal" tabindex="-1">
@@ -134,7 +152,15 @@
       <input type="hidden" name="action" value="upload">
       <div class="modal-header"><h5 class="modal-title fw-bold">Upload File to {{ department.code }} Store</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
-        <div class="mb-3"><label class="form-label small fw-semibold">Choose File</label><input type="file" name="file" class="form-control" required></div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Choose or Drop File(s)</label>
+          <div class="upload-dropzone" id="fileDropzone">
+            <i class="bi bi-cloud-arrow-up fs-2 text-primary d-block mb-1"></i>
+            <div class="small fw-semibold">Drag &amp; drop files here, or click to browse</div>
+            <div class="text-muted" style="font-size: 0.72rem;" id="fileDropzoneLabel">Multiple files supported</div>
+            <input type="file" name="file" id="fileDropInput" class="d-none" multiple required>
+          </div>
+        </div>
         <div class="mb-3"><label class="form-label small fw-semibold">Display Title</label><input type="text" name="title" class="form-control" placeholder="Defaults to filename"></div>
         <div class="row g-2 mb-3">
           <div class="col-6">
@@ -209,5 +235,24 @@
   function copyFileUrl(url, btn) {
     CmsUI.copyText(window.location.origin + url, btn, '<i class="bi bi-check2 me-1"></i>Copied!');
   }
+  (function () {
+    const dz = document.getElementById('fileDropzone');
+    const inp = document.getElementById('fileDropInput');
+    const lbl = document.getElementById('fileDropzoneLabel');
+    if (!dz || !inp) return;
+    dz.addEventListener('click', () => inp.click());
+    const updateLabel = () => {
+      lbl.textContent = inp.files.length ? `${inp.files.length} file(s) selected` : 'Multiple files supported';
+    };
+    inp.addEventListener('change', updateLabel);
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('is-dragover'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('is-dragover'); }));
+    dz.addEventListener('drop', e => {
+      if (e.dataTransfer && e.dataTransfer.files.length) {
+        inp.files = e.dataTransfer.files;
+        updateLabel();
+      }
+    });
+  })();
 </script>
 {% endblock %}

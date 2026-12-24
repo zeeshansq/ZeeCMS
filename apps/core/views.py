@@ -46,6 +46,108 @@ def home(request):
     })
 
 
+def search_view(request, dept_slug=None):
+    """Searches published pages, active non-expired news, and public files (global or single dept)."""
+    query = request.GET.get('q', '').strip()
+    scope_dept = get_object_or_404(Department, slug=dept_slug, is_active=True) if dept_slug else None
+    pages, news_items, files = [], [], []
+    if query:
+        today = timezone.now().date()
+        pq = Page.objects.filter(status='published', department__is_active=True).select_related('department')
+        nq = (
+            NewsItem.objects.filter(is_active=True, department__is_active=True)
+            .filter(Q(expiry_date__isnull=True) | Q(expiry_date__gte=today))
+            .select_related('department')
+        )
+        fq = StoredFile.objects.filter(is_public=True, department__is_active=True).select_related('department')
+        if scope_dept:
+            pq = pq.filter(department=scope_dept)
+            nq = nq.filter(department=scope_dept)
+            fq = fq.filter(department=scope_dept)
+        pages = list(pq.filter(Q(title__icontains=query) | Q(summary__icontains=query) | Q(html_content__icontains=query))[:25])
+        news_items = list(nq.filter(Q(title__icontains=query) | Q(summary__icontains=query) | Q(body_html__icontains=query))[:25])
+        files = list(fq.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(original_name__icontains=query))[:25])
+    return render(request, 'search.html', {
+        'query': query,
+        'scope_dept': scope_dept,
+        'pages': pages,
+        'news_items': news_items,
+        'files': files,
+    })
+
+
+@require_org_admin
+def org_users_view(request):
+    """Allows Org Admins to create accounts, assign directorate roles, reset passwords, and toggle active."""
+    from django.contrib.auth.models import User
+    from apps.accounts.models import UserProfile
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'create_user':
+            username = request.POST.get('username', '').strip()
+            password = request.POST.get('password', '')
+            role = validate_choice(request.POST.get('role', 'dept_editor'), UserProfile.ROLE_CHOICES, 'dept_editor')
+            dept_id = request.POST.get('department') or None
+            dept = Department.objects.filter(pk=dept_id).first() if dept_id else None
+            if not username or len(password) < 6:
+                messages.error(request, 'Username and password (min 6 characters) are required.')
+            elif role != UserProfile.ROLE_ORG_ADMIN and not dept:
+                messages.error(request, 'Directorate Admin/Editor accounts must be assigned to a directorate.')
+            elif User.objects.filter(username=username).exists():
+                messages.error(request, f'Username "{username}" already exists.')
+            else:
+                u = User.objects.create_user(
+                    username=username,
+                    email=request.POST.get('email', '').strip(),
+                    password=password,
+                    is_staff=(role == UserProfile.ROLE_ORG_ADMIN),
+                )
+                UserProfile.objects.create(
+                    user=u, role=role, department=dept if role != UserProfile.ROLE_ORG_ADMIN else None,
+                    job_title=request.POST.get('job_title', '').strip(),
+                )
+                log_audit(request, 'user.create', 'User', u.username, f'role={role}', department=dept)
+                messages.success(request, f'Created user "{username}".')
+        elif action == 'update_user':
+            u = get_object_or_404(User, pk=request.POST.get('user_id'))
+            role = validate_choice(request.POST.get('role', 'dept_editor'), UserProfile.ROLE_CHOICES, 'dept_editor')
+            dept_id = request.POST.get('department') or None
+            dept = Department.objects.filter(pk=dept_id).first() if dept_id else None
+            if role != UserProfile.ROLE_ORG_ADMIN and not dept:
+                messages.error(request, 'Directorate Admin/Editor accounts must be assigned to a directorate.')
+            else:
+                profile, _ = UserProfile.objects.get_or_create(user=u)
+                profile.role = role
+                profile.department = dept if role != UserProfile.ROLE_ORG_ADMIN else None
+                profile.job_title = request.POST.get('job_title', '').strip()
+                profile.save()
+                if new_pw := request.POST.get('new_password', '').strip():
+                    if len(new_pw) >= 6:
+                        u.set_password(new_pw)
+                        u.save()
+                    else:
+                        messages.warning(request, 'Password unchanged (must be at least 6 characters).')
+                log_audit(request, 'user.update', 'User', u.username, f'role={role}', department=dept)
+                messages.success(request, f'Updated account "{u.username}".')
+        elif action == 'toggle_active':
+            u = get_object_or_404(User, pk=request.POST.get('user_id'))
+            if u.id == request.user.id:
+                messages.error(request, 'You cannot deactivate your own active admin account.')
+            else:
+                u.is_active = not u.is_active
+                u.save(update_fields=['is_active'])
+                log_audit(request, 'user.toggle', 'User', u.username, f'is_active={u.is_active}')
+        return redirect('core:org_users')
+
+    users = User.objects.all().select_related('profile__department').order_by('username')
+    return render(request, 'studio/org_users.html', {
+        'users': users,
+        'departments': Department.objects.all().order_by('order', 'name'),
+        'role_choices': UserProfile.ROLE_CHOICES,
+    })
+
+
 @login_required
 def org_dashboard(request):
     if not is_org_admin(request.user):
