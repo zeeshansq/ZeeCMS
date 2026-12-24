@@ -78,8 +78,7 @@
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
           {% for item in common_nav_items %}
           <li class="nav-item">
-            <a class="nav-link" href="{{ item.url }}" {% if item.open_in_new_tab %}target="_blank" rel="noopener" {%
-              endif %}>
+            <a class="nav-link" href="{{ item.url }}" {% if item.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}>
               {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}{{ item.label }}
             </a>
           </li>
@@ -147,16 +146,7 @@
   </script>
   {% endif %}
 
-  {% if messages %}
-  <div class="container-fluid px-lg-4 mt-3">
-    {% for message in messages %}
-    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm mb-2" role="alert">
-      {{ message }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-    {% endfor %}
-  </div>
-  {% endif %}
+  {% include 'components/_messages.html' %}
 
   <main class="flex-fill">
     {% block content %}{% endblock %}
@@ -167,16 +157,12 @@
     <div class="container-fluid px-lg-4">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
         <div>
-          <div class="fw-semibold text-light">{{ org_settings.footer_text|default:"© 2026 Organization CMS · Offline
-            Local Edition" }}</div>
+          <div class="fw-semibold text-light">{{ org_settings.footer_text|default:"© 2026 Organization CMS · Offline Local Edition" }}</div>
           {% if org_settings.address or org_settings.contact_phone or org_settings.contact_email %}
           <div class="small text-secondary mt-1 d-flex flex-wrap gap-3">
-            {% if org_settings.address %}<span><i class="bi bi-geo-alt me-1"></i>{{ org_settings.address }}</span>{%
-            endif %}
-            {% if org_settings.contact_phone %}<span><i class="bi bi-telephone me-1"></i>{{ org_settings.contact_phone
-              }}</span>{% endif %}
-            {% if org_settings.contact_email %}<span><i class="bi bi-envelope me-1"></i>{{ org_settings.contact_email
-              }}</span>{% endif %}
+            {% if org_settings.address %}<span><i class="bi bi-geo-alt me-1"></i>{{ org_settings.address }}</span>{% endif %}
+            {% if org_settings.contact_phone %}<span><i class="bi bi-telephone me-1"></i>{{ org_settings.contact_phone }}</span>{% endif %}
+            {% if org_settings.contact_email %}<span><i class="bi bi-envelope me-1"></i>{{ org_settings.contact_email }}</span>{% endif %}
           </div>
           {% endif %}
         </div>
@@ -193,6 +179,7 @@
 
   <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'vendor/htmx/htmx.min.js' %}"></script>
+  <script src="{% static 'js/cms-ui.js' %}"></script>
   {% block extra_js %}{% endblock %}
 </body>
 

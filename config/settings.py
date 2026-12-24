@@ -1,50 +1,15 @@
-import os
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
+from .env import env_bool, env_int, env_list, env_str, load_env_file
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
-# Zero-dependency offline .env loader (supports ENV_FILE=.env.production override)
-def _load_env_file(path: Path):
-    if not path.is_file():
-        return
-    for raw_line in path.read_text(encoding='utf-8').splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith('#') or '=' not in line:
-            continue
-        key, val = line.split('=', 1)
-        key = key.strip()
-        val = val.strip().strip('"').strip("'")
-        os.environ.setdefault(key, val)
-
-
-_env_filename = os.environ.get('ENV_FILE', '.env')
-_load_env_file(BASE_DIR / _env_filename)
-
-
-def env_bool(key: str, default: bool = False) -> bool:
-    raw = os.environ.get(key)
-    if raw is None:
-        return default
-    return raw.strip().lower() in ('1', 'true', 'yes', 'on')
-
-
-def env_int(key: str, default: int = 0) -> int:
-    try:
-        return int(os.environ.get(key, default))
-    except (TypeError, ValueError):
-        return default
-
-
-def env_list(key: str, default: str = '') -> list[str]:
-    raw = os.environ.get(key, default)
-    return [item.strip() for item in raw.split(',') if item.strip()]
-
+# Load active environment file (.env by default; override with ENV_FILE=.env.production)
+load_env_file(BASE_DIR / env_str('ENV_FILE', '.env'))
 
 # Core Django settings
-DJANGO_ENV = os.environ.get('DJANGO_ENV', 'development')
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-fallback-secret-key-change-me')
+DJANGO_ENV = env_str('DJANGO_ENV', 'development')
+SECRET_KEY = env_str('DJANGO_SECRET_KEY', 'dev-fallback-secret-key-change-me')
 DEBUG = env_bool('DJANGO_DEBUG', False)
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost')
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS', '')
@@ -77,6 +42,7 @@ INSTALLED_APPS = [
     'apps.navigation.apps.NavigationConfig',
     'apps.news.apps.NewsConfig',
     'apps.audit.apps.AuditConfig',
+    'apps.api.apps.ApiConfig',
 ]
 
 MIDDLEWARE = [
@@ -110,24 +76,25 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database (SQLite by default; switchable to PostgreSQL via .env)
-DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite').lower()
+DB_ENGINE = env_str('DB_ENGINE', 'sqlite').lower()
 if DB_ENGINE == 'postgresql':
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('DB_NAME', 'pnra_cms'),
-            'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
-            'PORT': os.environ.get('DB_PORT', '5432'),
-            'USER': os.environ.get('DB_USER', ''),
-            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+            'NAME': env_str('DB_NAME', 'pnra_cms'),
+            'HOST': env_str('DB_HOST', '127.0.0.1'),
+            'PORT': env_str('DB_PORT', '5432'),
+            'USER': env_str('DB_USER', ''),
+            'PASSWORD': env_str('DB_PASSWORD', ''),
         }
     }
 else:
-    _db_name = os.environ.get('DB_NAME', 'db.sqlite3')
+    import os as _os
+    _db_name = env_str('DB_NAME', 'db.sqlite3')
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': Path(_db_name) if os.path.isabs(_db_name) else BASE_DIR / _db_name,
+            'NAME': Path(_db_name) if _os.path.isabs(_db_name) else BASE_DIR / _db_name,
         }
     }
 
@@ -138,19 +105,20 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-LANGUAGE_CODE = os.environ.get('SITE_LANGUAGE_CODE', 'en-us')
-TIME_ZONE = os.environ.get('SITE_TIME_ZONE', 'Asia/Karachi')
+LANGUAGE_CODE = env_str('SITE_LANGUAGE_CODE', 'en-us')
+TIME_ZONE = env_str('SITE_TIME_ZONE', 'Asia/Karachi')
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = os.environ.get('STATIC_URL', '/static/')
+import os as _os
+STATIC_URL = env_str('STATIC_URL', '/static/')
 STATICFILES_DIRS = [BASE_DIR / 'static']
-_static_root = os.environ.get('STATIC_ROOT', 'staticfiles')
-STATIC_ROOT = Path(_static_root) if os.path.isabs(_static_root) else BASE_DIR / _static_root
+_static_root = env_str('STATIC_ROOT', 'staticfiles')
+STATIC_ROOT = Path(_static_root) if _os.path.isabs(_static_root) else BASE_DIR / _static_root
 
-MEDIA_URL = os.environ.get('MEDIA_URL', '/media/')
-_media_root = os.environ.get('MEDIA_ROOT', 'media')
-MEDIA_ROOT = Path(_media_root) if os.path.isabs(_media_root) else BASE_DIR / _media_root
+MEDIA_URL = env_str('MEDIA_URL', '/media/')
+_media_root = env_str('MEDIA_ROOT', 'media')
+MEDIA_ROOT = Path(_media_root) if _os.path.isabs(_media_root) else BASE_DIR / _media_root
 ALLOW_DIRECT_MEDIA_SERVING = env_bool('ALLOW_DIRECT_MEDIA_SERVING', False)
 
 LOGIN_URL = '/accounts/login/'
@@ -178,17 +146,17 @@ INLINE_SAFE_EXTENSIONS = {
 SESSION_COOKIE_AGE = env_int('SESSION_COOKIE_AGE', 28800)
 SESSION_COOKIE_SECURE = env_bool('SESSION_COOKIE_SECURE', False)
 SESSION_COOKIE_HTTPONLY = env_bool('SESSION_COOKIE_HTTPONLY', True)
-SESSION_COOKIE_SAMESITE = os.environ.get('SESSION_COOKIE_SAMESITE', 'Lax')
+SESSION_COOKIE_SAMESITE = env_str('SESSION_COOKIE_SAMESITE', 'Lax')
 CSRF_COOKIE_SECURE = env_bool('CSRF_COOKIE_SECURE', False)
 CSRF_COOKIE_HTTPONLY = env_bool('CSRF_COOKIE_HTTPONLY', False)
-CSRF_COOKIE_SAMESITE = os.environ.get('CSRF_COOKIE_SAMESITE', 'Lax')
-X_FRAME_OPTIONS = os.environ.get('X_FRAME_OPTIONS', 'SAMEORIGIN')
+CSRF_COOKIE_SAMESITE = env_str('CSRF_COOKIE_SAMESITE', 'Lax')
+X_FRAME_OPTIONS = env_str('X_FRAME_OPTIONS', 'SAMEORIGIN')
 SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', False)
 SECURE_HSTS_SECONDS = env_int('SECURE_HSTS_SECONDS', 0)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool('SECURE_HSTS_INCLUDE_SUBDOMAINS', False)
 SECURE_HSTS_PRELOAD = env_bool('SECURE_HSTS_PRELOAD', False)
 SECURE_CONTENT_TYPE_NOSNIFF = env_bool('SECURE_CONTENT_TYPE_NOSNIFF', True)
-SECURE_REFERRER_POLICY = os.environ.get('SECURE_REFERRER_POLICY', 'same-origin')
+SECURE_REFERRER_POLICY = env_str('SECURE_REFERRER_POLICY', 'same-origin')
 TRUST_X_FORWARDED_FOR = env_bool('TRUST_X_FORWARDED_FOR', False)
 
 # CMS Feature Toggles
@@ -198,21 +166,21 @@ AUDIT_LOG_DOWNLOADS = env_bool('AUDIT_LOG_DOWNLOADS', False)
 PAGE_MAX_REVISIONS = env_int('PAGE_MAX_REVISIONS', 30)
 DEFAULT_NEWS_TICKER_SPEED = env_int('DEFAULT_NEWS_TICKER_SPEED', 26)
 DEFAULT_NEWS_TICKER_MAX_ITEMS = env_int('DEFAULT_NEWS_TICKER_MAX_ITEMS', 12)
-ORG_ADMIN_EMAIL = os.environ.get('ORG_ADMIN_EMAIL', 'admin@pnra.local')
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@pnra.local')
+ORG_ADMIN_EMAIL = env_str('ORG_ADMIN_EMAIL', 'admin@pnra.local')
+DEFAULT_FROM_EMAIL = env_str('DEFAULT_FROM_EMAIL', 'noreply@pnra.local')
 
 # Email (Django 6.1 MAILERS configuration driven by .env)
-_email_backend = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+_email_backend = env_str('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
 if 'smtp' in _email_backend.lower():
     MAILERS = {
         'default': {
             'BACKEND': _email_backend,
             'OPTIONS': {
-                'host': os.environ.get('EMAIL_HOST', ''),
+                'host': env_str('EMAIL_HOST', ''),
                 'port': env_int('EMAIL_PORT', 587),
                 'use_tls': env_bool('EMAIL_USE_TLS', True),
-                'username': os.environ.get('EMAIL_HOST_USER', ''),
-                'password': os.environ.get('EMAIL_HOST_PASSWORD', ''),
+                'username': env_str('EMAIL_HOST_USER', ''),
+                'password': env_str('EMAIL_HOST_PASSWORD', ''),
             },
         },
     }

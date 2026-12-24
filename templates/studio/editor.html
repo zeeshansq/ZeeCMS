@@ -582,9 +582,21 @@
   {{ page.css_content|json_script:"initial-css" }}
   <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'vendor/grapesjs/grapes.min.js' %}"></script>
+  <script src="{% static 'js/cms-ui.js' %}"></script>
+  <script src="{% static 'js/editor/editor-state.js' %}"></script>
   <script>
     const csrfToken = '{{ csrf_token }}';
     let currentPageStatus = '{{ page.status }}';
+    CmsEditorState.set({ pageStatus: currentPageStatus, isDirty: false, isSaving: false });
+    CmsEditorState.bindUnsavedGuard();
+    CmsEditorState.subscribe(st => {
+      const el = document.getElementById('saveStatus');
+      if (!el) return;
+      if (st.isSaving) el.textContent = 'Saving…';
+      else if (st.isDirty) el.innerHTML = '<span class="text-warning">● Unsaved changes</span>';
+      else if (st.lastSavedAt) el.innerHTML = `<span class="text-success">Saved ${st.pageStatus} (${st.lastSavedAt})</span>`;
+      else el.textContent = 'Ready';
+    });
     const saveUrl = "{% url 'departments:page_editor_save' dept_slug=department.slug page_id=page.id %}";
     const uploadUrl = "{% url 'departments:api_files_upload' dept_slug=department.slug %}";
     const saveSectionUrl = "{% url 'departments:save_reusable_section' dept_slug=department.slug %}";
@@ -1577,12 +1589,22 @@
     document.getElementById('btnUndo').onclick = () => editor.UndoManager.undo();
     document.getElementById('btnRedo').onclick = () => editor.UndoManager.redo();
 
-    // Save function with clear error handling
+    // Track unsaved edits in centralized editor state store
+    editor.on('change:changesCount', () => {
+      if (editor.getDirtyCount && editor.getDirtyCount() > 0) {
+        CmsEditorState.set({ isDirty: true });
+      }
+    });
+    document.getElementById('pageTitleInput').addEventListener('input', () => {
+      CmsEditorState.set({ isDirty: true });
+    });
+
+    // Save function backed by CmsEditorState + standardized error handling
     async function savePage(status) {
-      const statusEl = document.getElementById('saveStatus');
-      statusEl.textContent = 'Saving…';
+      if (CmsEditorState.get('isSaving')) return;
+      CmsEditorState.set({ isSaving: true });
       try {
-        const resp = await fetch(saveUrl, {
+        const data = await CmsUI.apiFetch(saveUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
           body: JSON.stringify({
@@ -1595,20 +1617,12 @@
             save_revision: true,
           }),
         });
-        const ct = resp.headers.get('content-type') || '';
-        if (!resp.ok || !ct.includes('application/json')) {
-          statusEl.innerHTML = `<span class="text-danger">Save failed (HTTP ${resp.status})</span>`;
-          return;
-        }
-        const data = await resp.json();
-        if (data.ok) {
-          currentPageStatus = data.status;
-          statusEl.innerHTML = `<span class="text-success">Saved ${data.status} (${data.updated_at})</span>`;
-        } else {
-          statusEl.innerHTML = `<span class="text-danger">${data.error || 'Save error'}</span>`;
-        }
+        currentPageStatus = data.status;
+        if (editor.clearDirtyCount) editor.clearDirtyCount();
+        CmsEditorState.set({ isSaving: false, isDirty: false, pageStatus: data.status, lastSavedAt: data.updated_at });
       } catch (err) {
-        statusEl.innerHTML = `<span class="text-danger">Network error while saving</span>`;
+        CmsEditorState.set({ isSaving: false });
+        document.getElementById('saveStatus').innerHTML = `<span class="text-danger">${CmsUI.escapeHtml(err.message || 'Save failed')}</span>`;
       }
     }
     document.getElementById('btnSaveDraft').onclick = () => savePage('draft');
@@ -1685,16 +1699,7 @@
     window.copyStoreUrl = (url, btn) => {
       const forceDl = document.getElementById('modalForceDownload').checked;
       const finalUrl = window.location.origin + (forceDl ? `${url}?download=1` : url);
-      const markCopied = () => {
-        const orig = btn.innerHTML;
-        btn.innerHTML = '<i class="bi bi-check2 text-success"></i>';
-        setTimeout(() => { btn.innerHTML = orig; }, 1400);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(finalUrl).then(markCopied).catch(() => prompt('Copy this file URL:', finalUrl));
-      } else {
-        prompt('Copy this file URL:', finalUrl);
-      }
+      CmsUI.copyText(finalUrl, btn, '<i class="bi bi-check2 text-success"></i>');
     };
 
     // Quick upload right inside editor (DOM-safe, respects Public/Private toggle & displays errors)

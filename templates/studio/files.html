@@ -207,19 +207,7 @@
 {% block extra_js %}
 <script>
   function copyFileUrl(url, btn) {
-    const full = window.location.origin + url;
-    const markCopied = () => {
-      const orig = btn.innerHTML;
-      btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied!';
-      setTimeout(() => btn.innerHTML = orig, 1500);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(full).then(markCopied).catch(() => {
-        prompt('Copy this file link:', full);
-      });
-    } else {
-      prompt('Copy this file link:', full);
-    }
+    CmsUI.copyText(window.location.origin + url, btn, '<i class="bi bi-check2 me-1"></i>Copied!');
   }
 </script>
 {% endblock %}

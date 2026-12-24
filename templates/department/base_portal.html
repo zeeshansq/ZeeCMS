@@ -1,7 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}{% block portal_title %}{{ department.seo_title|default:department.name }}{% endblock %} — {{
-org_settings.short_name }}{% endblock %}
+{% block title %}{% block portal_title %}{{ department.seo_title|default:department.name }}{% endblock %} — {{ org_settings.short_name }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -74,8 +73,7 @@ org_settings.short_name }}{% endblock %}
         {% endif %}
         <div>
           {% if department.hero_badge %}
-          <span class="badge bg-white bg-opacity-25 text-white border border-white border-opacity-25 mb-1">{{
-            department.hero_badge }}</span>
+          <span class="badge bg-white bg-opacity-25 text-white border border-white border-opacity-25 mb-1">{{ department.hero_badge }}</span>
           {% endif %}
           <h1 class="h2 fw-bold mb-1 text-white">{{ department.hero_title|default:department.name }}</h1>
           {% if department.hero_subtitle %}
@@ -137,8 +135,7 @@ org_settings.short_name }}{% endblock %}
         </li>
         {% else %}
         <li class="nav-item">
-          <a class="nav-link" href="{{ item.get_url }}" {% if item.open_in_new_tab %}target="_blank" rel="noopener" {%
-            endif %}>
+          <a class="nav-link" href="{{ item.get_url }}" {% if item.open_in_new_tab %}target="_blank" rel="noopener" {% endif %}>
             {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}{{ item.label }}
           </a>
         </li>
