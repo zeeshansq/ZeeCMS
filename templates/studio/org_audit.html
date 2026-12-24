@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}Organization Audit Logs — {{ org_settings.short_name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="bi bi-journal-check text-primary me-2"></i>Organization Audit Logs</h2>
+      <p class="text-muted mb-0">Tracks logins, denied cross-department access, settings changes, page publishes, menus, news, and file store activity.</p>
+    </div>
+    <a href="{% url 'core:org_dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Admin Hub</a>
+  </div>
+
+  <form method="get" class="card border-0 shadow-sm rounded-3 p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Directorate</label>
+        <select name="dept" class="form-select form-select-sm">
+          <option value="">All (Org + Directorates)</option>
+          <option value="org" {% if dept_q == 'org' %}selected{% endif %}>Organization Level Only</option>
+          {% for d in departments %}
+            <option value="{{ d.slug }}" {% if dept_q == d.slug %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All</option>
+          <option value="success" {% if status_q == 'success' %}selected{% endif %}>Success</option>
+          <option value="denied" {% if status_q == 'denied' %}selected{% endif %}>Denied</option>
+          <option value="error" {% if status_q == 'error' %}selected{% endif %}>Error</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Action contains</label>
+        <input type="text" name="action" value="{{ action_q }}" class="form-control form-control-sm" placeholder="e.g. file, page, auth">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Search</label>
+        <input type="search" name="q" value="{{ text_q }}" class="form-control form-control-sm" placeholder="User, target, details…">
+      </div>
+      <div class="col-md-1 d-grid">
+        <button class="btn btn-sm btn-primary">Filter</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover table-sm align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Time</th>
+            <th>User</th>
+            <th>Scope</th>
+            <th>Action</th>
+            <th>Target</th>
+            <th>Details</th>
+            <th>IP</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td class="small text-muted text-nowrap">{{ log.timestamp|date:"M d, H:i:s" }}</td>
+              <td class="small fw-semibold">{{ log.actor_username|default:"anonymous" }}</td>
+              <td>
+                {% if log.department %}
+                  <span class="badge" style="background: {{ log.department.primary_color }};">{{ log.department.code }}</span>
+                {% else %}
+                  <span class="badge bg-dark">ORG</span>
+                {% endif %}
+              </td>
+              <td><span class="badge {{ log.badge_class }} font-monospace">{{ log.action }}</span></td>
+              <td class="small">{{ log.target_label|truncatechars:40 }}</td>
+              <td class="small text-muted">{{ log.details|truncatechars:60 }}</td>
+              <td class="small font-monospace text-muted">{{ log.ip_address|default:"—" }}</td>
+              <td>
+                {% if log.status == 'denied' %}<span class="badge bg-danger">Denied</span>
+                {% elif log.status == 'error' %}<span class="badge bg-warning text-dark">Error</span>
+                {% else %}<span class="badge bg-success-subtle text-success border">OK</span>{% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8" class="text-center text-muted py-5">No audit records match your filters yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

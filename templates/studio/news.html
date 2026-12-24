@@ -1,0 +1,156 @@
+{% extends 'studio/base_studio.html' %}
+{% block studio_title %}Latest News Manager{% endblock %}
+{% block studio_content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-newspaper me-2 text-primary"></i>Latest News Ticker Manager</h3>
+  <p class="text-muted small mb-0">Posts appear in the right-side scrolling ticker on {{ department.name }} and on the news archive page.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white fw-bold py-3">Post News / Announcement</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="create">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Headline</label>
+            <input type="text" name="title" class="form-control form-control-sm" required placeholder="Announcement title">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Category</label>
+              <select name="category" class="form-select form-select-sm">
+                {% for k, lbl in categories %}<option value="{{ k }}">{{ lbl }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Publish Date</label>
+              <input type="date" name="publish_date" class="form-control form-control-sm">
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Expiry Date</label>
+              <input type="date" name="expiry_date" class="form-control form-control-sm">
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Short Summary (ticker snippet)</label>
+            <textarea name="summary" rows="2" class="form-control form-control-sm"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Full Body (HTML allowed)</label>
+            <textarea name="body_html" rows="3" class="form-control form-control-sm" placeholder="<p>Full announcement details…</p>"></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Link Behavior</label>
+            <select name="link_type" class="form-select form-select-sm" id="newsLinkType">
+              <option value="detail">Open Full News Detail Page</option>
+              <option value="page">Link to Department Page</option>
+              <option value="file">Link to Department File Store File</option>
+              <option value="url">External / Custom URL</option>
+            </select>
+          </div>
+          <div class="mb-2 d-none" id="newsPageWrap">
+            <select name="target_page" class="form-select form-select-sm">
+              <option value="">— Select Page —</option>
+              {% for p in pages %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-2 d-none" id="newsFileWrap">
+            <select name="target_file" class="form-select form-select-sm">
+              <option value="">— Select File —</option>
+              {% for f in files %}<option value="{{ f.id }}">{{ f.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-2 d-none" id="newsUrlWrap">
+            <input type="text" name="external_url" class="form-control form-control-sm" placeholder="https://...">
+          </div>
+          <div class="d-flex gap-3 mb-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_pinned" id="nPin">
+              <label class="form-check-label small" for="nPin">Pin to top</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_active" id="nAct" checked>
+              <label class="form-check-label small" for="nAct">Active</label>
+            </div>
+          </div>
+          <button class="btn btn-primary w-100 btn-sm"><i class="bi bi-plus-circle me-1"></i>Publish News Item</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white fw-bold py-3">Department News Feed ({{ news_items|length }})</div>
+      <div class="list-group list-group-flush">
+        {% for n in news_items %}
+          <div class="list-group-item">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="d-flex align-items-center flex-wrap gap-1 mb-1">
+                  {% if n.is_pinned %}<i class="bi bi-pin-angle-fill text-danger small"></i>{% endif %}
+                  <span class="badge {{ n.badge_class }}">{{ n.get_category_display }}</span>
+                  {% if not n.is_active %}<span class="badge bg-secondary">Hidden</span>{% endif %}
+                  <small class="text-muted ms-2">{{ n.publish_date|date:"M d, Y" }}{% if n.expiry_date %} → exp {{ n.expiry_date|date:"M d, Y" }}{% endif %}</small>
+                </div>
+                <div class="fw-semibold small">{{ n.title }}</div>
+                {% if n.summary %}<div class="text-muted small">{{ n.summary|truncatechars:100 }}</div>{% endif %}
+              </div>
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#editNews{{ n.id }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_active"><input type="hidden" name="news_id" value="{{ n.id }}"><button class="btn btn-sm btn-outline-secondary" title="Show/Hide"><i class="bi bi-eye"></i></button></form>
+                <form method="post" onsubmit="return confirm('Delete news item?');">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="news_id" value="{{ n.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+              </div>
+            </div>
+            <div class="collapse mt-2" id="editNews{{ n.id }}">
+              <form method="post" class="p-3 bg-light rounded border row g-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="news_id" value="{{ n.id }}">
+                <input type="hidden" name="link_type" value="{{ n.link_type }}">
+                <input type="hidden" name="target_page" value="{{ n.target_page_id|default:'' }}">
+                <input type="hidden" name="target_file" value="{{ n.target_file_id|default:'' }}">
+                <input type="hidden" name="external_url" value="{{ n.external_url }}">
+                <div class="col-12"><input type="text" name="title" value="{{ n.title }}" class="form-control form-control-sm" required></div>
+                <div class="col-md-4">
+                  <select name="category" class="form-select form-select-sm">
+                    {% for k, lbl in categories %}<option value="{{ k }}" {% if n.category == k %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-4"><input type="date" name="publish_date" value="{{ n.publish_date|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+                <div class="col-md-4"><input type="date" name="expiry_date" value="{% if n.expiry_date %}{{ n.expiry_date|date:'Y-m-d' }}{% endif %}" class="form-control form-control-sm"></div>
+                <div class="col-12"><textarea name="summary" rows="2" class="form-control form-control-sm" placeholder="Summary">{{ n.summary }}</textarea></div>
+                <div class="col-12"><textarea name="body_html" rows="2" class="form-control form-control-sm" placeholder="Body HTML">{{ n.body_html }}</textarea></div>
+                <div class="col-12 d-flex justify-content-between align-items-center">
+                  <div class="d-flex gap-3">
+                    <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="is_pinned" {% if n.is_pinned %}checked{% endif %}>Pin</label>
+                    <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="is_active" {% if n.is_active %}checked{% endif %}>Active</label>
+                  </div>
+                  <button class="btn btn-sm btn-success">Update News</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        {% empty %}
+          <div class="list-group-item text-center text-muted py-4 small">No news items posted yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const sel = document.getElementById('newsLinkType');
+  const sync = () => {
+    document.getElementById('newsPageWrap').classList.toggle('d-none', sel.value !== 'page');
+    document.getElementById('newsFileWrap').classList.toggle('d-none', sel.value !== 'file');
+    document.getElementById('newsUrlWrap').classList.toggle('d-none', sel.value !== 'url');
+  };
+  sel.addEventListener('change', sync);
+</script>
+{% endblock %}

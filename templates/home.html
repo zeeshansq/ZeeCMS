@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ org_settings.org_name }} — Organization Portal{% endblock %}
+
+{% block content %}
+<!-- Organization Hero -->
+<section class="org-hero {{ org_settings.hero_style }}" {% if org_settings.hero_style=='image' and
+  org_settings.hero_image %}
+  style="background: linear-gradient(rgba(15,23,42,.68), rgba(15,23,42,.72)), url('{{ org_settings.hero_image.url }}') center/cover no-repeat;"
+  {% endif %}>
+  <div class="container py-2">
+    <div class="row align-items-center g-4">
+      <div class="{% if org_settings.show_hero_stats %}col-lg-8{% else %}col-lg-10{% endif %}">
+        {% if org_settings.hero_badge_text %}
+        <span class="badge bg-white bg-opacity-25 text-white border border-white border-opacity-25 mb-3 px-3 py-2">
+          <i class="bi bi-diagram-3 me-1"></i>{{ org_settings.hero_badge_text }}
+        </span>
+        {% endif %}
+        <h1 class="display-5 fw-bold mb-3">{{ org_settings.hero_title }}</h1>
+        <p class="lead text-white-50 mb-4">{{ org_settings.hero_subtitle }}</p>
+        <div class="d-flex flex-wrap gap-2">
+          {% if org_settings.hero_cta_primary_text %}
+          <a href="{{ org_settings.hero_cta_primary_url|default:'#departments' }}"
+            class="btn btn-light btn-lg px-4 fw-semibold">
+            <i class="bi bi-building me-2"></i>{{ org_settings.hero_cta_primary_text }}
+          </a>
+          {% endif %}
+          {% if org_settings.hero_cta_secondary_text %}
+          <a href="{{ org_settings.hero_cta_secondary_url|default:'/accounts/login/' }}"
+            class="btn btn-outline-light btn-lg px-4">
+            <i class="bi bi-pencil-square me-2"></i>{{ org_settings.hero_cta_secondary_text }}
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% if org_settings.show_hero_stats %}
+      <div class="col-lg-4">
+        <div class="row g-3 text-center">
+          <div class="col-6">
+            <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-25">
+              <div class="fs-2 fw-bold">{{ stats.departments }}</div>
+              <div class="small text-white-50">Departments</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-25">
+              <div class="fs-2 fw-bold">{{ stats.pages }}</div>
+              <div class="small text-white-50">Published Pages</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-25">
+              <div class="fs-2 fw-bold">{{ stats.news }}</div>
+              <div class="small text-white-50">Active Updates</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-25">
+              <div class="fs-2 fw-bold">{{ stats.files }}</div>
+              <div class="small text-white-50">Shared Files</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Departments Directory -->
+<section id="departments" class="container py-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-2">
+    <div>
+      <h2 class="fw-bold mb-1">{{ org_settings.departments_section_title|default:"Department Web Portals" }}</h2>
+      <p class="text-muted mb-0">{{ org_settings.departments_section_subtitle }}</p>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    {% for dept in departments %}
+    <div class="{{ org_settings.dept_col_class }}">
+      <div class="dept-card h-100 d-flex flex-column">
+        <div class="dept-card-accent" style="background: {{ dept.primary_color }};"></div>
+        <div class="p-4 flex-fill d-flex flex-column">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="dept-icon-box" style="background: {{ dept.primary_color }};">
+              <i class="bi {{ dept.icon }}"></i>
+            </div>
+            <div>
+              <span class="badge text-bg-light border mb-1">{{ dept.code }}</span>
+              <h5 class="fw-bold mb-0">{{ dept.name }}</h5>
+            </div>
+          </div>
+          <p class="text-muted small flex-fill mb-4">{{ dept.short_description|default:"Access resources, announcements,
+            policies, and services." }}</p>
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+            <a href="{% url 'departments:portal_home' dept_slug=dept.slug %}"
+              class="btn btn-sm text-white fw-semibold px-3" style="background: {{ dept.primary_color }};">
+              Enter Portal <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+            <a href="{% url 'departments:public_files' dept_slug=dept.slug %}" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-folder2-open me-1"></i>Files
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <div class="alert alert-info">No departments available yet. Run <code>python manage.py seed_demo</code> or create
+        one in the Admin Hub.</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Organization-wide Latest News -->
+{% if org_settings.show_org_news and latest_news %}
+<section class="container pb-5">
+  <div class="bg-white rounded-4 border p-4 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="fw-bold mb-0"><i class="bi bi-broadcast text-primary me-2"></i>Latest Across Departments</h4>
+      <span class="badge bg-light text-dark border">Live Updates</span>
+    </div>
+    <div class="row g-3">
+      {% for item in latest_news %}
+      <div class="col-md-6">
+        <a href="{{ item.get_url }}"
+          class="d-block p-3 border rounded-3 text-decoration-none text-dark h-100 hover-shadow">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge" style="background: {{ item.department.primary_color }};">{{ item.department.code
+              }}</span>
+            <span class="badge {{ item.badge_class }}">{{ item.get_category_display }}</span>
+            <small class="text-muted ms-auto">{{ item.publish_date|date:"M d, Y" }}</small>
+          </div>
+          <div class="fw-semibold">{{ item.title }}</div>
+          {% if item.summary %}<div class="small text-muted mt-1">{{ item.summary|truncatechars:100 }}</div>{% endif %}
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

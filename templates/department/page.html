@@ -1,0 +1,56 @@
+{% extends 'department/base_portal.html' %}
+
+{% block portal_title %}{% if page %}{{ page.title }} | {% endif %}{{ department.name }}{% endblock %}
+
+{% block dept_extra_css %}
+  {% if page and page.css_content %}
+    <style>{{ page.css_content|safe }}</style>
+  {% endif %}
+{% endblock %}
+
+{% block portal_body %}
+  {% if page %}
+    {% if page.status != 'published' %}
+      <div class="alert alert-warning py-2 small d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-eye-slash me-1"></i>Previewing <strong>{{ page.get_status_display }}</strong> page (only visible to department editors).</span>
+        {% if can_manage_dept %}
+          <a href="{% url 'departments:page_editor' dept_slug=department.slug page_id=page.id %}" class="btn btn-sm btn-warning">Edit Page</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if page.show_title_banner %}
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4 gap-3">
+        <div>
+          <h2 class="fw-bold mb-1">{{ page.title }}</h2>
+          {% if page.summary %}<p class="text-muted mb-0">{{ page.summary }}</p>{% endif %}
+        </div>
+        {% if can_manage_dept %}
+          <a href="{% url 'departments:page_editor' dept_slug=department.slug page_id=page.id %}" class="btn btn-sm btn-outline-primary text-nowrap">
+            <i class="bi bi-magic me-1"></i>Visual Edit
+          </a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="cms-rendered-body">
+      {{ page.html_content|safe }}
+    </div>
+
+    <div class="mt-4 pt-3 border-top text-muted small d-flex justify-content-between">
+      <span>Last updated: {{ page.updated_at|date:"M d, Y H:i" }}</span>
+      <span>{{ department.footer_note|default:department.name }}</span>
+    </div>
+  {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-file-earmark-plus display-4 opacity-50 d-block mb-3"></i>
+      <h4>No published pages yet</h4>
+      <p>Create your first page in the Department Studio using the Elementor-style visual editor.</p>
+      {% if can_manage_dept %}
+        <a href="{% url 'departments:studio_pages' dept_slug=department.slug %}" class="btn btn-primary">
+          <i class="bi bi-plus-circle me-1"></i>Create First Page
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

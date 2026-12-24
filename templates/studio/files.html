@@ -1,0 +1,225 @@
+{% extends 'studio/base_studio.html' %}
+{% block studio_title %}File Store{% endblock %}
+{% block studio_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-folder2-open me-2 text-warning"></i>Department File Store</h3>
+    <p class="text-muted small mb-0">Isolated file storage for <strong>{{ department.name }}</strong>. Organize with folders & categories and copy links to use anywhere in pages, menus, or news.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'departments:public_files' dept_slug=department.slug %}" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-up-right me-1"></i>Public View</a>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal"><i class="bi bi-cloud-upload me-1"></i>Upload File</button>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Folders & Categories Sidebar -->
+  <div class="col-lg-3">
+    <div class="card border-0 shadow-sm rounded-3 mb-3">
+      <div class="card-header bg-white fw-bold py-2 d-flex justify-content-between align-items-center small">
+        <span><i class="bi bi-folder-fill text-warning me-1"></i>Folders</span>
+        <button class="btn btn-sm btn-link p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#folderModal">+ New</button>
+      </div>
+      <div class="list-group list-group-flush small">
+        <a href="{% url 'departments:studio_files' dept_slug=department.slug %}" class="list-group-item list-group-item-action {% if not current_folder %}active{% endif %}">
+          <i class="bi bi-hdd me-1"></i>All Files
+        </a>
+        {% for folder in all_folders %}
+          <div class="list-group-item d-flex justify-content-between align-items-center py-1 {% if current_folder and current_folder.id == folder.id %}bg-primary-subtle{% endif %}">
+            <a href="?folder={{ folder.id }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="text-decoration-none text-dark text-truncate flex-fill py-1">
+              <i class="bi bi-folder2 text-warning me-1"></i>{{ folder.full_path }}
+            </a>
+            <form method="post" onsubmit="return confirm('Delete folder?');">{% csrf_token %}<input type="hidden" name="action" value="delete_folder"><input type="hidden" name="folder_id" value="{{ folder.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x"></i></button></form>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white fw-bold py-2 d-flex justify-content-between align-items-center small">
+        <span><i class="bi bi-tags-fill text-primary me-1"></i>Categories</span>
+        <button class="btn btn-sm btn-link p-0 text-decoration-none" data-bs-toggle="modal" data-bs-target="#catModal">+ New</button>
+      </div>
+      <div class="list-group list-group-flush small">
+        {% for cat in categories %}
+          <div class="list-group-item d-flex justify-content-between align-items-center py-1">
+            <a href="?category={{ cat.slug }}{% if current_folder %}&folder={{ current_folder.id }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="text-decoration-none flex-fill py-1">
+              <span class="badge bg-{{ cat.color }}">{{ cat.name }}</span>
+            </a>
+            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_category"><input type="hidden" name="category_id" value="{{ cat.id }}"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x"></i></button></form>
+          </div>
+        {% empty %}
+          <div class="list-group-item text-muted">No categories yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Files Table -->
+  <div class="col-lg-9">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="small fw-semibold">
+          {% if current_folder %}<i class="bi bi-folder-open text-warning me-1"></i>{{ current_folder.full_path }}{% else %}All Department Files{% endif %}
+          <span class="text-muted">({{ files|length }})</span>
+        </div>
+        <form method="get" class="d-flex gap-2">
+          {% if current_folder %}<input type="hidden" name="folder" value="{{ current_folder.id }}">{% endif %}
+          {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+          <input type="search" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Filter files…">
+          <button class="btn btn-sm btn-outline-primary">Go</button>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>File</th>
+              <th>Folder / Category</th>
+              <th>Size</th>
+              <th>Access</th>
+              <th class="text-end">Link & Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in files %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <i class="bi {{ f.icon_class }} fs-4"></i>
+                    <div>
+                      <div class="fw-semibold small">{{ f.title }}</div>
+                      <div class="text-muted" style="font-size: 0.72rem;">{{ f.original_name }} · {{ f.download_count }} downloads</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="small text-muted">{% if f.folder %}<i class="bi bi-folder2 text-warning"></i> {{ f.folder.name }}{% else %}Root{% endif %}</div>
+                  {% if f.category %}<span class="badge bg-{{ f.category.color }}">{{ f.category.name }}</span>{% endif %}
+                </td>
+                <td class="small text-muted">{{ f.size_display }}</td>
+                <td>
+                  <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle_public">
+                    <input type="hidden" name="file_id" value="{{ f.id }}">
+                    <button class="btn btn-sm {% if f.is_public %}btn-success-subtle text-success border{% else %}btn-secondary-subtle text-secondary border{% endif %}" style="font-size: 0.72rem;">
+                      {% if f.is_public %}<i class="bi bi-globe me-1"></i>Public{% else %}<i class="bi bi-lock me-1"></i>Private{% endif %}
+                    </button>
+                  </form>
+                </td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyFileUrl('{{ f.get_public_url }}', this)" title="Copy link">
+                    <i class="bi bi-link-45deg me-1"></i>Copy Link
+                  </button>
+                  <a href="{{ f.get_public_url }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Open"><i class="bi bi-box-arrow-up-right"></i></a>
+                  <form method="post" class="d-inline" onsubmit="return confirm('Delete this file permanently?');">{% csrf_token %}<input type="hidden" name="action" value="delete_file"><input type="hidden" name="file_id" value="{{ f.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-5">No files uploaded here yet. Click <strong>Upload File</strong> to add resources.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" enctype="multipart/form-data" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="upload">
+      <div class="modal-header"><h5 class="modal-title fw-bold">Upload File to {{ department.code }} Store</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label small fw-semibold">Choose File</label><input type="file" name="file" class="form-control" required></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Display Title</label><input type="text" name="title" class="form-control" placeholder="Defaults to filename"></div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Folder</label>
+            <select name="folder" class="form-select form-select-sm">
+              <option value="">Root</option>
+              {% for folder in all_folders %}<option value="{{ folder.id }}" {% if current_folder and current_folder.id == folder.id %}selected{% endif %}>{{ folder.full_path }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Category</label>
+            <select name="category" class="form-select form-select-sm">
+              <option value="">None</option>
+              {% for cat in categories %}<option value="{{ cat.id }}">{{ cat.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Description / Alt Text</label><input type="text" name="description" class="form-control form-control-sm"></div>
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" name="is_public" id="fPub" checked>
+          <label class="form-check-label small" for="fPub">Allow public download on department portal</label>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary"><i class="bi bi-cloud-upload me-1"></i>Upload</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Create Folder Modal -->
+<div class="modal fade" id="folderModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <form method="post" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_folder">
+      <div class="modal-header"><h6 class="modal-title fw-bold">New Folder</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-2"><input type="text" name="name" class="form-control form-control-sm" required placeholder="Folder name"></div>
+        <div class="mb-2">
+          <select name="parent" class="form-select form-select-sm">
+            <option value="">Root level</option>
+            {% for folder in all_folders %}<option value="{{ folder.id }}">Inside: {{ folder.full_path }}</option>{% endfor %}
+          </select>
+        </div>
+        <input type="text" name="description" class="form-control form-control-sm" placeholder="Description (optional)">
+      </div>
+      <div class="modal-footer"><button class="btn btn-sm btn-primary">Create Folder</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Create Category Modal -->
+<div class="modal fade" id="catModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <form method="post" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_category">
+      <div class="modal-header"><h6 class="modal-title fw-bold">New Category</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-2"><input type="text" name="name" class="form-control form-control-sm" required placeholder="e.g. Policies"></div>
+        <select name="color" class="form-select form-select-sm">
+          {% for k, lbl in color_choices %}<option value="{{ k }}">{{ lbl }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="modal-footer"><button class="btn btn-sm btn-primary">Create Category</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function copyFileUrl(url, btn) {
+    const full = window.location.origin + url;
+    const markCopied = () => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied!';
+      setTimeout(() => btn.innerHTML = orig, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(full).then(markCopied).catch(() => {
+        prompt('Copy this file link:', full);
+      });
+    } else {
+      prompt('Copy this file link:', full);
+    }
+  }
+</script>
+{% endblock %}

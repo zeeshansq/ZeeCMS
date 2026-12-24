@@ -1,0 +1,96 @@
+{% extends 'department/base_portal.html' %}
+
+{% block portal_title %}File Store | {{ department.name }}{% endblock %}
+
+{% block portal_body %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-4 gap-2">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="bi bi-folder2-open me-2 text-primary"></i>Department File Store</h2>
+      <p class="text-muted small mb-0">Official forms, documents, images, and shared downloads for {{ department.name }}.</p>
+    </div>
+    <form method="get" class="d-flex gap-2">
+      {% if current_folder %}<input type="hidden" name="folder" value="{{ current_folder.id }}">{% endif %}
+      {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+      <input type="search" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Search files…">
+      <button class="btn btn-sm btn-primary">Search</button>
+    </form>
+  </div>
+
+  <!-- Category filter chips -->
+  <div class="d-flex flex-wrap gap-1 mb-3">
+    <a href="{% url 'departments:public_files' dept_slug=department.slug %}{% if current_folder %}?folder={{ current_folder.id }}{% endif %}" class="badge rounded-pill text-decoration-none px-3 py-2 {% if not selected_category %}bg-dark text-white{% else %}bg-light text-dark border{% endif %}">All Categories</a>
+    {% for cat in categories %}
+      <a href="?category={{ cat.slug }}{% if current_folder %}&folder={{ current_folder.id }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="badge rounded-pill text-decoration-none px-3 py-2 {% if selected_category == cat.slug %}bg-{{ cat.color }} text-white{% else %}bg-light text-dark border{% endif %}">{{ cat.name }}</a>
+    {% endfor %}
+  </div>
+
+  {% if current_folder %}
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb small bg-light p-2 rounded">
+        <li class="breadcrumb-item"><a href="{% url 'departments:public_files' dept_slug=department.slug %}">Root</a></li>
+        {% if current_folder.parent %}
+          <li class="breadcrumb-item"><a href="?folder={{ current_folder.parent.id }}">{{ current_folder.parent.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active">{{ current_folder.name }}</li>
+      </ol>
+    </nav>
+  {% endif %}
+
+  {% if folders %}
+    <div class="row g-2 mb-4">
+      {% for folder in folders %}
+        <div class="col-sm-6 col-md-4">
+          <a href="?folder={{ folder.id }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="d-flex align-items-center gap-2 p-3 border rounded-3 text-decoration-none text-dark bg-light-subtle h-100">
+            <i class="bi bi-folder-fill fs-4 text-warning"></i>
+            <div class="text-truncate">
+              <div class="fw-semibold small text-truncate">{{ folder.name }}</div>
+              {% if folder.description %}<div class="text-muted text-truncate" style="font-size: 0.72rem;">{{ folder.description }}</div>{% endif %}
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>File</th>
+          <th>Category</th>
+          <th>Size</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in files %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi {{ f.icon_class }} fs-5"></i>
+                <div>
+                  <div class="fw-semibold small">{{ f.title }}</div>
+                  <div class="text-muted" style="font-size: 0.74rem;">{{ f.original_name }}{% if f.folder %} · {{ f.folder.name }}{% endif %}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if f.category %}
+                <span class="badge bg-{{ f.category.color }}">{{ f.category.name }}</span>
+              {% else %}
+                <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ f.size_display }}</td>
+            <td class="text-end">
+              <a href="{{ f.get_public_url }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Open"><i class="bi bi-box-arrow-up-right"></i></a>
+              <a href="{{ f.get_public_url }}?download=1" class="btn btn-sm btn-primary"><i class="bi bi-download me-1"></i>Download</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-center text-muted py-4">No public files found here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

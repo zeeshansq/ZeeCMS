@@ -1,0 +1,99 @@
+{% extends 'studio/base_studio.html' %}
+{% block studio_title %}Dashboard{% endblock %}
+{% block studio_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1">{{ department.name }} Studio</h3>
+    <p class="text-muted small mb-0">Manage pages, top & left menus, moving news ticker, file store, and portal
+      configuration. Strictly isolated to <strong>{{ department.code }}</strong>.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'departments:studio_pages' dept_slug=department.slug %}" class="btn btn-primary btn-sm"><i
+        class="bi bi-plus-circle me-1"></i>New Page</a>
+    <a href="{% url 'departments:studio_files' dept_slug=department.slug %}" class="btn btn-outline-dark btn-sm"><i
+        class="bi bi-upload me-1"></i>Upload File</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-3 p-3">
+      <div class="text-muted small">Pages (Published / Total)</div>
+      <div class="fs-3 fw-bold text-primary">{{ stats.pages_published }} <span class="fs-6 text-muted">/ {{
+          stats.pages_total }}</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-3 p-3">
+      <div class="text-muted small">Menu Items (Top / Left)</div>
+      <div class="fs-3 fw-bold text-success">{{ stats.nav_top }} <span class="fs-6 text-muted">/ {{ stats.nav_left
+          }}</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-3 p-3">
+      <div class="text-muted small">Active News Items</div>
+      <div class="fs-3 fw-bold text-warning">{{ stats.news_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-3 p-3">
+      <div class="text-muted small">File Store (Files / Folders)</div>
+      <div class="fs-3 fw-bold text-info">{{ stats.files_count }} <span class="fs-6 text-muted">/ {{ stats.folders_count
+          }}</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-file-earmark-richtext me-2 text-primary"></i>Recent Pages</span>
+        <a href="{% url 'departments:studio_pages' dept_slug=department.slug %}"
+          class="small text-decoration-none">Manage all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for p in recent_pages %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold small">{{ p.title }} {% if p.is_homepage %}<span
+                class="badge bg-primary">Home</span>{% endif %}</div>
+            <small class="text-muted">{{ p.get_status_display }} · Updated {{ p.updated_at|date:"M d, H:i" }}</small>
+          </div>
+          <a href="{% url 'departments:page_editor' dept_slug=department.slug page_id=p.id %}"
+            class="btn btn-sm btn-outline-primary"><i class="bi bi-magic me-1"></i>Edit</a>
+        </div>
+        {% empty %}
+        <div class="list-group-item text-muted small">No pages yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-folder2-open me-2 text-warning"></i>Recent File Uploads</span>
+        <a href="{% url 'departments:studio_files' dept_slug=department.slug %}" class="small text-decoration-none">Open
+          File Store</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for f in recent_files %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div class="text-truncate">
+            <i class="bi {{ f.icon_class }} me-2"></i>
+            <span class="small fw-semibold">{{ f.title }}</span>
+            <span class="small text-muted">({{ f.size_display }})</span>
+          </div>
+          <a href="{{ f.get_public_url }}" target="_blank" class="btn btn-sm btn-outline-secondary"><i
+              class="bi bi-link-45deg"></i></a>
+        </div>
+        {% empty %}
+        <div class="list-group-item text-muted small">No files uploaded yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

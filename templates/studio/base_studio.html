@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}{% block studio_title %}Studio{% endblock %} — {{ department.name }}{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <!-- Studio Sidebar -->
+    <nav class="col-md-3 col-lg-2 studio-sidebar p-3 d-flex flex-column">
+      <div class="pb-3 mb-3 border-bottom border-secondary border-opacity-25">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge" style="background: {{ department.primary_color }};">{{ department.code }}</span>
+          <span class="fw-bold text-white text-truncate">{{ department.name }}</span>
+        </div>
+        <div class="small text-secondary"><i class="bi bi-shield-lock me-1"></i>Isolated Department Studio</div>
+      </div>
+
+      <ul class="nav flex-column flex-fill">
+        <li class="nav-item">
+          <a class="nav-link {% if studio_tab == 'dashboard' %}active{% endif %}"
+            href="{% url 'departments:studio_dashboard' dept_slug=department.slug %}">
+            <i class="bi bi-speedometer2"></i>Overview
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if studio_tab == 'pages' %}active{% endif %}"
+            href="{% url 'departments:studio_pages' dept_slug=department.slug %}">
+            <i class="bi bi-file-earmark-richtext"></i>Pages & Builder
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if studio_tab == 'nav' %}active{% endif %}"
+            href="{% url 'departments:studio_nav' dept_slug=department.slug %}">
+            <i class="bi bi-menu-button-wide"></i>Top & Left Menus
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if studio_tab == 'news' %}active{% endif %}"
+            href="{% url 'departments:studio_news' dept_slug=department.slug %}">
+            <i class="bi bi-newspaper"></i>Latest News
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if studio_tab == 'files' %}active{% endif %}"
+            href="{% url 'departments:studio_files' dept_slug=department.slug %}">
+            <i class="bi bi-folder2-open"></i>File Store
+          </a>
+        </li>
+        <li class="nav-item mt-2 pt-2 border-top border-secondary border-opacity-25">
+          <a class="nav-link {% if studio_tab == 'settings' %}active{% endif %}"
+            href="{% url 'departments:studio_settings' dept_slug=department.slug %}">
+            <i class="bi bi-gear"></i>Portal Settings
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if studio_tab == 'audit' %}active{% endif %}"
+            href="{% url 'audit:dept_audit' dept_slug=department.slug %}">
+            <i class="bi bi-journal-check"></i>Audit Log
+          </a>
+        </li>
+      </ul>
+
+      <div class="pt-3 border-top border-secondary border-opacity-25 d-grid gap-2">
+        <a href="{% url 'departments:portal_home' dept_slug=department.slug %}" target="_blank"
+          class="btn btn-sm btn-outline-light">
+          <i class="bi bi-box-arrow-up-right me-1"></i>View Live Portal
+        </a>
+        {% if is_org_admin %}
+        <a href="{% url 'core:org_dashboard' %}" class="btn btn-sm btn-outline-secondary text-light">
+          <i class="bi bi-arrow-left me-1"></i>Back to Org Hub
+        </a>
+        {% endif %}
+      </div>
+    </nav>
+
+    <!-- Studio Main Workspace -->
+    <div class="col-md-9 col-lg-10 p-4">
+      {% block studio_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

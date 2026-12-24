@@ -1,0 +1,261 @@
+{% extends 'studio/base_studio.html' %}
+{% load static %}
+{% block studio_title %}Navigation Menus{% endblock %}
+{% block studio_content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1"><i class="bi bi-menu-button-wide me-2 text-primary"></i>Top Navbar & Left Menu Manager</h3>
+  <p class="text-muted small mb-0">Drag rows by the <i class="bi bi-grip-vertical"></i> handle to reorder. You can link to department pages, <strong>department file store items</strong>, news feed, or custom URLs.</p>
+</div>
+
+<div class="row g-4">
+  <!-- TOP NAVBAR -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-layout-navbar me-2 text-primary"></i>Department Top Navbar</div>
+      <div class="card-body">
+        <form method="post" class="bg-light border rounded-3 p-3 mb-3">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="menu_type" value="top">
+          <div class="row g-2">
+            <div class="col-7"><input type="text" name="label" class="form-control form-control-sm" required placeholder="Label (e.g. Policies)"></div>
+            <div class="col-5"><input type="text" name="icon" class="form-control form-control-sm" placeholder="Icon (bi-file-text)"></div>
+            <div class="col-6">
+              <select name="parent" class="form-select form-select-sm">
+                <option value="">Top-level item</option>
+                {% for r in top_roots %}<option value="{{ r.id }}">Under: {{ r.label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <select name="link_type" class="form-select form-select-sm link-type-select" data-scope="top">
+                <option value="page">Internal Page</option>
+                <option value="file">File Store Link</option>
+                <option value="news">Dept News Feed</option>
+                <option value="url">Custom / External URL</option>
+              </select>
+            </div>
+            <div class="col-12 top-target top-page">
+              <select name="target_page" class="form-select form-select-sm">
+                <option value="">— Select Department Page —</option>
+                {% for p in pages %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-12 top-target top-file d-none">
+              <select name="target_file" class="form-select form-select-sm">
+                <option value="">— Select File from Store —</option>
+                {% for f in files %}<option value="{{ f.id }}">{{ f.title }} ({{ f.file_type }})</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-12 top-target top-url d-none">
+              <input type="text" name="external_url" class="form-control form-control-sm" placeholder="https://... or /dept/...">
+            </div>
+            <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="open_in_new_tab" id="tNew">
+                <label class="form-check-label small" for="tNew">New tab</label>
+              </div>
+              <button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Top Item</button>
+            </div>
+          </div>
+        </form>
+
+        <ul class="list-group" id="sortableTop">
+          {% for item in top_items %}
+            <li class="list-group-item" data-id="{{ item.id }}">
+              <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-grip-vertical text-muted drag-handle"></i>
+                  <div>
+                    <div class="small fw-semibold">
+                      {% if item.parent_id %}<span class="text-muted">↳</span> {% endif %}
+                      {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}{{ item.label }}
+                      {% if not item.is_active %}<span class="badge bg-secondary">Hidden</span>{% endif %}
+                    </div>
+                    <div class="text-muted" style="font-size: 0.72rem;">{{ item.get_link_type_display }} · {{ item.get_url }}</div>
+                  </div>
+                </div>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#editTop{{ item.id }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="menu_type" value="top"><input type="hidden" name="item_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></button></form>
+                  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="menu_type" value="top"><input type="hidden" name="item_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="collapse mt-2" id="editTop{{ item.id }}">
+                <form method="post" class="p-2 bg-light rounded border row g-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="edit">
+                  <input type="hidden" name="menu_type" value="top">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <input type="hidden" name="link_type" value="{{ item.link_type }}">
+                  <input type="hidden" name="target_page" value="{{ item.target_page_id|default:'' }}">
+                  <input type="hidden" name="target_file" value="{{ item.target_file_id|default:'' }}">
+                  <div class="col-7"><input type="text" name="label" value="{{ item.label }}" class="form-control form-control-sm" required></div>
+                  <div class="col-5"><input type="text" name="icon" value="{{ item.icon }}" class="form-control form-control-sm" placeholder="bi-icon"></div>
+                  {% if item.link_type == 'url' %}
+                    <div class="col-12"><input type="text" name="external_url" value="{{ item.external_url }}" class="form-control form-control-sm"></div>
+                  {% endif %}
+                  <div class="col-12 d-flex justify-content-between align-items-center">
+                    <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="open_in_new_tab" {% if item.open_in_new_tab %}checked{% endif %}>New tab</label>
+                    <button class="btn btn-sm btn-success">Update</button>
+                  </div>
+                </form>
+              </div>
+            </li>
+          {% empty %}
+            <li class="list-group-item text-muted small text-center">No top nav items yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEFT MENU BAR -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-layout-sidebar-inset me-2 text-success"></i>Left Vertical Menu Bar</div>
+      <div class="card-body">
+        <form method="post" class="bg-light border rounded-3 p-3 mb-3">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="menu_type" value="left">
+          <div class="row g-2">
+            <div class="col-7"><input type="text" name="label" class="form-control form-control-sm" required placeholder="Label or Section Header"></div>
+            <div class="col-5"><input type="text" name="icon" class="form-control form-control-sm" placeholder="Icon (bi-folder)"></div>
+            <div class="col-6">
+              <select name="parent" class="form-select form-select-sm">
+                <option value="">Top-level item</option>
+                {% for r in left_roots %}<option value="{{ r.id }}">Under: {{ r.label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <select name="link_type" class="form-select form-select-sm link-type-select" data-scope="left">
+                <option value="page">Internal Page</option>
+                <option value="file">File Store Link</option>
+                <option value="news">Dept News Feed</option>
+                <option value="url">Custom / External URL</option>
+              </select>
+            </div>
+            <div class="col-12 left-target left-page">
+              <select name="target_page" class="form-select form-select-sm">
+                <option value="">— Select Department Page —</option>
+                {% for p in pages %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-12 left-target left-file d-none">
+              <select name="target_file" class="form-select form-select-sm">
+                <option value="">— Select File from Store —</option>
+                {% for f in files %}<option value="{{ f.id }}">{{ f.title }} ({{ f.file_type }})</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-12 left-target left-url d-none">
+              <input type="text" name="external_url" class="form-control form-control-sm" placeholder="https://... or /dept/...">
+            </div>
+            <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+              <div class="d-flex gap-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="is_section_header" id="lHdr">
+                  <label class="form-check-label small" for="lHdr">Section Header</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="open_in_new_tab" id="lNew">
+                  <label class="form-check-label small" for="lNew">New tab</label>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-success"><i class="bi bi-plus-lg me-1"></i>Add Left Item</button>
+            </div>
+          </div>
+        </form>
+
+        <ul class="list-group" id="sortableLeft">
+          {% for item in left_items %}
+            <li class="list-group-item {% if item.is_section_header %}bg-light{% endif %}" data-id="{{ item.id }}">
+              <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-grip-vertical text-muted drag-handle"></i>
+                  <div>
+                    <div class="small fw-semibold">
+                      {% if item.parent_id %}<span class="text-muted">↳</span> {% endif %}
+                      {% if item.is_section_header %}<span class="badge bg-dark me-1">HEADER</span>{% endif %}
+                      {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}{{ item.label }}
+                      {% if not item.is_active %}<span class="badge bg-secondary">Hidden</span>{% endif %}
+                    </div>
+                    {% if not item.is_section_header %}
+                      <div class="text-muted" style="font-size: 0.72rem;">{{ item.get_link_type_display }} · {{ item.get_url }}</div>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#editLeft{{ item.id }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="menu_type" value="left"><input type="hidden" name="item_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></button></form>
+                  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="menu_type" value="left"><input type="hidden" name="item_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                </div>
+              </div>
+              <div class="collapse mt-2" id="editLeft{{ item.id }}">
+                <form method="post" class="p-2 bg-white rounded border row g-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="edit">
+                  <input type="hidden" name="menu_type" value="left">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <input type="hidden" name="link_type" value="{{ item.link_type }}">
+                  <input type="hidden" name="target_page" value="{{ item.target_page_id|default:'' }}">
+                  <input type="hidden" name="target_file" value="{{ item.target_file_id|default:'' }}">
+                  <div class="col-7"><input type="text" name="label" value="{{ item.label }}" class="form-control form-control-sm" required></div>
+                  <div class="col-5"><input type="text" name="icon" value="{{ item.icon }}" class="form-control form-control-sm" placeholder="bi-icon"></div>
+                  {% if item.link_type == 'url' %}
+                    <div class="col-12"><input type="text" name="external_url" value="{{ item.external_url }}" class="form-control form-control-sm"></div>
+                  {% endif %}
+                  <div class="col-12 d-flex justify-content-between align-items-center">
+                    <div class="d-flex gap-3">
+                      <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="is_section_header" {% if item.is_section_header %}checked{% endif %}>Header</label>
+                      <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="open_in_new_tab" {% if item.open_in_new_tab %}checked{% endif %}>New tab</label>
+                    </div>
+                    <button class="btn btn-sm btn-success">Update</button>
+                  </div>
+                </form>
+              </div>
+            </li>
+          {% empty %}
+            <li class="list-group-item text-muted small text-center">No left menu items yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/sortablejs/Sortable.min.js' %}"></script>
+<script>
+  document.querySelectorAll('.link-type-select').forEach(sel => {
+    const scope = sel.dataset.scope;
+    const sync = () => {
+      document.querySelectorAll('.' + scope + '-target').forEach(el => el.classList.add('d-none'));
+      const target = document.querySelector('.' + scope + '-' + sel.value);
+      if (target) target.classList.remove('d-none');
+    };
+    sel.addEventListener('change', sync);
+    sync();
+  });
+
+  function initSortable(elId, menuType) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    new Sortable(el, {
+      handle: '.drag-handle',
+      animation: 150,
+      ghostClass: 'sortable-ghost',
+      onEnd: () => {
+        const ids = Array.from(el.querySelectorAll('li[data-id]')).map(li => parseInt(li.dataset.id));
+        fetch("{% url 'departments:studio_nav_reorder' dept_slug=department.slug %}", {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+          body: JSON.stringify({ menu_type: menuType, ids })
+        });
+      }
+    });
+  }
+  initSortable('sortableTop', 'top');
+  initSortable('sortableLeft', 'left');
+</script>
+{% endblock %}

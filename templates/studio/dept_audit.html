@@ -1,0 +1,54 @@
+{% extends 'studio/base_studio.html' %}
+{% block studio_title %}Audit Log{% endblock %}
+{% block studio_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-journal-check text-primary me-2"></i>{{ department.code }} Audit Log</h3>
+    <p class="text-muted small mb-0">Security &amp; activity trail strictly isolated to <strong>{{ department.name }}</strong>.</p>
+  </div>
+  <form method="get" class="d-flex gap-2">
+    <select name="status" class="form-select form-select-sm" style="width: auto;">
+      <option value="">All statuses</option>
+      <option value="success" {% if status_q == 'success' %}selected{% endif %}>Success</option>
+      <option value="denied" {% if status_q == 'denied' %}selected{% endif %}>Denied</option>
+    </select>
+    <input type="search" name="q" value="{{ text_q }}" class="form-control form-control-sm" placeholder="Search activity…">
+    <button class="btn btn-sm btn-primary">Filter</button>
+  </form>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Time</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Details</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="small text-muted text-nowrap">{{ log.timestamp|date:"M d, H:i:s" }}</td>
+            <td class="small fw-semibold">{{ log.actor_username|default:"anonymous" }}</td>
+            <td><span class="badge {{ log.badge_class }} font-monospace">{{ log.action }}</span></td>
+            <td class="small">{{ log.target_label|truncatechars:45 }}</td>
+            <td class="small text-muted">{{ log.details|truncatechars:65 }}</td>
+            <td>
+              {% if log.status == 'denied' %}<span class="badge bg-danger">Denied</span>
+              {% elif log.status == 'error' %}<span class="badge bg-warning text-dark">Error</span>
+              {% else %}<span class="badge bg-success-subtle text-success border">OK</span>{% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-5">No audit entries recorded for {{ department.code }} yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

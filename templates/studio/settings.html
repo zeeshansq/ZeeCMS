@@ -1,0 +1,187 @@
+{% extends 'studio/base_studio.html' %}
+{% block studio_title %}Portal Settings{% endblock %}
+{% block studio_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="bi bi-gear me-2 text-primary"></i>Portal Configuration</h3>
+    <p class="text-muted small mb-0">Customize branding, hero section, sidebar layout, news ticker behavior, and SEO strictly for <strong>{{ department.name }}</strong>.</p>
+  </div>
+  <a href="{% url 'departments:portal_home' dept_slug=department.slug %}" target="_blank" class="btn btn-outline-primary btn-sm">Preview Live Portal</a>
+</div>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white fw-bold py-3">1. Identity & Theme Colors</div>
+        <div class="card-body row g-3">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Department Name</label>
+            <input type="text" name="name" value="{{ department.name }}" class="form-control" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Short Description</label>
+            <textarea name="short_description" rows="2" class="form-control">{{ department.short_description }}</textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Bootstrap Icon Class</label>
+            <input type="text" name="icon" value="{{ department.icon }}" class="form-control" placeholder="bi-cpu">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Department Logo</label>
+            <input type="file" name="logo" class="form-control" accept="image/*">
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Primary Color</label>
+            <input type="color" name="primary_color" value="{{ department.primary_color }}" class="form-control form-control-color w-100">
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Secondary Color</label>
+            <input type="color" name="secondary_color" value="{{ department.secondary_color }}" class="form-control form-control-color w-100">
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Accent Color</label>
+            <input type="color" name="accent_color" value="{{ department.accent_color }}" class="form-control form-control-color w-100">
+          </div>
+          <div class="col-12">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="is_maintenance" id="maint" {% if department.is_maintenance %}checked{% endif %}>
+              <label class="form-check-label small fw-semibold" for="maint">Enable Maintenance Mode (public sees maintenance page)</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white fw-bold py-3">2. Layout & Moving News Ticker</div>
+        <div class="card-body row g-3">
+          <div class="col-md-6">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" name="show_left_menu" id="showLeft" {% if department.show_left_menu %}checked{% endif %}>
+              <label class="form-check-label small fw-semibold" for="showLeft">Show Left Menu Bar</label>
+            </div>
+            <input type="text" name="left_menu_title" value="{{ department.left_menu_title }}" class="form-control form-control-sm" placeholder="Left menu title">
+          </div>
+          <div class="col-md-6">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" name="show_news_sidebar" id="showNews" {% if department.show_news_sidebar %}checked{% endif %}>
+              <label class="form-check-label small fw-semibold" for="showNews">Show Right News Ticker</label>
+            </div>
+            <input type="text" name="news_sidebar_title" value="{{ department.news_sidebar_title }}" class="form-control form-control-sm" placeholder="News header title">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Scroll Duration (sec)</label>
+            <input type="number" name="news_ticker_speed" value="{{ department.news_ticker_speed }}" min="8" max="120" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Max News Items</label>
+            <input type="number" name="news_ticker_max_items" value="{{ department.news_ticker_max_items }}" min="1" max="30" class="form-control">
+          </div>
+          <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" name="news_pause_on_hover" id="pauseHover" {% if department.news_pause_on_hover %}checked{% endif %}>
+              <label class="form-check-label small" for="pauseHover">Pause on hover</label>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Default Portal Homepage</label>
+            <select name="default_page" class="form-select">
+              <option value="">Auto (First marked homepage / published page)</option>
+              {% for p in dept_pages %}
+                <option value="{{ p.id }}" {% if department.default_page_id == p.id %}selected{% endif %}>{{ p.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white fw-bold py-3">3. Hero Section Design</div>
+        <div class="card-body row g-3">
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Badge Text</label>
+            <input type="text" name="hero_badge" value="{{ department.hero_badge }}" class="form-control">
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small fw-semibold">Hero Title</label>
+            <input type="text" name="hero_title" value="{{ department.hero_title }}" class="form-control">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Hero Subtitle</label>
+            <input type="text" name="hero_subtitle" value="{{ department.hero_subtitle }}" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Hero Style</label>
+            <select name="hero_style" class="form-select">
+              {% for k, lbl in hero_styles %}
+                <option value="{{ k }}" {% if department.hero_style == k %}selected{% endif %}>{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Height Preset</label>
+            <select name="hero_height" class="form-select">
+              {% for k, lbl in hero_heights %}
+                <option value="{{ k }}" {% if department.hero_height == k %}selected{% endif %}>{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Gradient Preset</label>
+            <select name="hero_gradient" class="form-select">
+              {% for val, lbl in hero_gradients %}
+                <option value="{{ val }}" {% if department.hero_gradient == val %}selected{% endif %}>{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small fw-semibold">Custom Hero Image</label>
+            <input type="file" name="hero_image" class="form-control" accept="image/*">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Overlay Opacity (0–0.95)</label>
+            <input type="number" step="0.05" min="0" max="0.95" name="hero_overlay_opacity" value="{{ department.hero_overlay_opacity }}" class="form-control">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">CTA Button Text</label>
+            <input type="text" name="hero_cta_text" value="{{ department.hero_cta_text }}" class="form-control" placeholder="e.g. Service Desk">
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small fw-semibold">CTA Button URL</label>
+            <input type="text" name="hero_cta_url" value="{{ department.hero_cta_url }}" class="form-control" placeholder="/dept/...">
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white fw-bold py-3">4. Advanced Styling & SEO</div>
+        <div class="card-body row g-3">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Custom Scoped CSS</label>
+            <textarea name="custom_css" rows="4" class="form-control font-monospace small" placeholder="/* Custom CSS rules for this department portal */">{{ department.custom_css }}</textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">SEO Title</label>
+            <input type="text" name="seo_title" value="{{ department.seo_title }}" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Footer Note</label>
+            <input type="text" name="footer_note" value="{{ department.footer_note }}" class="form-control">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">SEO Meta Description</label>
+            <input type="text" name="seo_description" value="{{ department.seo_description }}" class="form-control">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <button type="submit" class="btn btn-primary btn-lg px-4"><i class="bi bi-check2-circle me-2"></i>Save Portal Configuration</button>
+  </div>
+</form>
+{% endblock %}
