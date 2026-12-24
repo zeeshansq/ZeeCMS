@@ -10,51 +10,7 @@
   <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/cms.css' %}">
   {% if org_settings %}
-  <style>
-    :root {
-      --cms-primary: {
-          {
-          org_settings.primary_color|default: "#0f3a6d"
-        }
-      }
-
-      ;
-
-      --cms-accent: {
-          {
-          org_settings.accent_color|default: "#0284c7"
-        }
-      }
-
-      ;
-    }
-
-    .common-topbar {
-      background: {
-          {
-          org_settings.topbar_bg_color|default: "#0f172a"
-        }
-      }
-
-      !important;
-    }
-
-    .site-footer {
-      background: {
-          {
-          org_settings.footer_bg_color|default: "#0f172a"
-        }
-      }
-
-      !important;
-    }
-
-      {
-        {
-        org_settings.custom_css|safe
-      }
-    }
-  </style>
+  <style>:root { --cms-primary: {{ org_settings.primary_color|default:"#0f3a6d" }}; --cms-accent: {{ org_settings.accent_color|default:"#0284c7" }}; } .common-topbar { background: {{ org_settings.topbar_bg_color|default:"#0f172a" }} !important; } .site-footer { background: {{ org_settings.footer_bg_color|default:"#0f172a" }} !important; } {{ org_settings.custom_css|safe }}</style>
   {% endif %}
   {% block extra_css %}{% endblock %}
 </head>
@@ -89,7 +45,7 @@
         </ul>
         <form method="get" action="{% url 'core:search' %}" class="d-flex me-lg-2 my-2 my-lg-0" role="search">
           <div class="input-group input-group-sm">
-            <input type="search" name="q" value="{{ request.GET.q|default:'' }}" class="form-control bg-dark text-white border-secondary" placeholder="Search portal…" aria-label="Search organization portal" style="max-width: 170px;">
+            <input type="search" name="q" value="{{ request.GET.q|default:'' }}" class="form-control bg-dark text-white border-secondary topbar-search-input" placeholder="Search portal…" aria-label="Search organization portal" style="max-width: 170px;">
             <button class="btn btn-outline-secondary text-light" type="submit" title="Search"><i class="bi bi-search"></i></button>
           </div>
         </form>

@@ -34,6 +34,27 @@ main.flex-fill {
   letter-spacing: -0.02em;
 }
 
+.topbar-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.topbar-search-input:focus {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 0.15rem rgba(56, 189, 248, 0.25);
+}
+
+.hover-shadow {
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.hover-shadow:hover {
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+  border-color: #cbd5e1 !important;
+  transform: translateY(-1px);
+}
+
 /* Organization Hero */
 .org-hero {
   position: relative;
@@ -132,7 +153,8 @@ main.flex-fill {
 }
 
 .dept-left-menu .menu-title {
-  background: var(--dept-primary, var(--cms-primary));
+  background: #1e40af;
+  background: var(--dept-primary, var(--cms-primary, #1e40af));
   color: #ffffff;
   font-weight: 600;
   font-size: 0.9rem;
@@ -212,6 +234,7 @@ main.flex-fill {
 }
 
 .news-ticker-header {
+  background: #0f172a;
   background: var(--dept-secondary, #0f172a);
   color: #ffffff;
   padding: 0.65rem 0.75rem;
@@ -409,6 +432,40 @@ main.flex-fill {
   background: #eff6ff;
 }
 
+/* Clean Breadcrumb Navigation */
+.cms-breadcrumb {
+  background: #f8fafc;
+  border: 1px solid var(--cms-border);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.cms-breadcrumb .breadcrumb {
+  --bs-breadcrumb-divider: "›";
+  --bs-breadcrumb-divider-color: #94a3b8;
+  margin-bottom: 0;
+  font-size: 0.82rem;
+  align-items: center;
+}
+
+.cms-breadcrumb .breadcrumb-item a {
+  color: var(--dept-primary, var(--cms-primary, #1e40af));
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.cms-breadcrumb .breadcrumb-item a:hover {
+  text-decoration: underline;
+  color: var(--dept-secondary, #0f172a);
+}
+
+.cms-breadcrumb .breadcrumb-item.active {
+  color: #475569;
+  font-weight: 600;
+}
+
 /* Clean Print Stylesheet for Official PNRA Documents */
 @media print {
   .common-topbar,
@@ -425,7 +482,8 @@ main.flex-fill {
   body { background: #ffffff !important; }
   section[class*="col-"] { width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }
   .dept-body-card { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
-  .dept-hero { background: #0f3a6d !important; color: #000000 !important; -webkit-print-color-adjust: exact; }
+  .dept-hero { background: #ffffff !important; color: #0f172a !important; border-bottom: 2px solid #0f3a6d; }
+  .dept-hero h1, .dept-hero p, .dept-hero .badge { color: #0f172a !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

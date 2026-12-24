@@ -3,6 +3,22 @@
 {% block portal_title %}File Store | {{ department.name }}{% endblock %}
 
 {% block portal_body %}
+  <nav aria-label="breadcrumb" class="cms-breadcrumb no-print">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'core:home' %}"><i class="bi bi-house-door me-1"></i>Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'departments:portal_home' dept_slug=department.slug %}">{{ department.code }}</a></li>
+      {% if current_folder %}
+        <li class="breadcrumb-item"><a href="{% url 'departments:public_files' dept_slug=department.slug %}">File Store</a></li>
+        {% if current_folder.parent %}
+          <li class="breadcrumb-item"><a href="?folder={{ current_folder.parent.id }}">{{ current_folder.parent.name }}</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ current_folder.name }}</li>
+      {% else %}
+        <li class="breadcrumb-item active" aria-current="page">File Store</li>
+      {% endif %}
+    </ol>
+  </nav>
+
   <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-4 gap-2">
     <div>
       <h2 class="fw-bold mb-1"><i class="bi bi-folder2-open me-2 text-primary"></i>Department File Store</h2>
@@ -23,18 +39,6 @@
       <a href="?category={{ cat.slug }}{% if current_folder %}&folder={{ current_folder.id }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="badge rounded-pill text-decoration-none px-3 py-2 {% if selected_category == cat.slug %}bg-{{ cat.color }} text-white{% else %}bg-light text-dark border{% endif %}">{{ cat.name }}</a>
     {% endfor %}
   </div>
-
-  {% if current_folder %}
-    <nav aria-label="breadcrumb" class="mb-3">
-      <ol class="breadcrumb small bg-light p-2 rounded">
-        <li class="breadcrumb-item"><a href="{% url 'departments:public_files' dept_slug=department.slug %}">Root</a></li>
-        {% if current_folder.parent %}
-          <li class="breadcrumb-item"><a href="?folder={{ current_folder.parent.id }}">{{ current_folder.parent.name }}</a></li>
-        {% endif %}
-        <li class="breadcrumb-item active">{{ current_folder.name }}</li>
-      </ol>
-    </nav>
-  {% endif %}
 
   {% if folders %}
     <div class="row g-2 mb-4">

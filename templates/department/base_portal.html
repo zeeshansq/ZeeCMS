@@ -3,51 +3,12 @@
 {% block title %}{% block portal_title %}{{ department.seo_title|default:department.name }}{% endblock %} — {{ org_settings.short_name }}{% endblock %}
 
 {% block extra_css %}
-<style>
-  :root {
-    --dept-primary: {
-        {
-        department.primary_color
-      }
-    }
-
-    ;
-
-    --dept-secondary: {
-        {
-        department.secondary_color
-      }
-    }
-
-    ;
-
-    --dept-accent: {
-        {
-        department.accent_color
-      }
-    }
-
-    ;
-  }
-
-    {
-    % if department.custom_css %
-  }
-
-    {
-      {
-      department.custom_css|safe
-    }
-  }
-
-    {
-    % endif %
-  }
-</style>
+<style>:root { --dept-primary: {{ department.primary_color|default:"#1e40af" }}; --dept-secondary: {{ department.secondary_color|default:"#0f172a" }}; --dept-accent: {{ department.accent_color|default:"#0284c7" }}; } {% if department.custom_css %}{{ department.custom_css|safe }}{% endif %}</style>
 {% block dept_extra_css %}{% endblock %}
 {% endblock %}
 
 {% block content %}
+<div class="dept-portal-scope" style="--dept-primary: {{ department.primary_color|default:'#1e40af' }}; --dept-secondary: {{ department.secondary_color|default:'#0f172a' }}; --dept-accent: {{ department.accent_color|default:'#0284c7' }};">
 <!-- 1. HERO SECTION (with Department Title) -->
 <section class="dept-hero {% if department.hero_style == 'pattern' %}hero-pattern{% endif %}" style="min-height: {{ department.hero_height_px }};
       {% if department.hero_style == 'image' and department.hero_image %}
@@ -268,5 +229,6 @@
     </aside>
     {% endif %}
   </div>
+</div>
 </div>
 {% endblock %}
