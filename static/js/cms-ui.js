@@ -44,18 +44,77 @@ window.CmsUI = (function () {
     return data;
   }
 
-  function toast(message, type) {
+  function normalizeToastType(type) {
+    var t = String(type || 'info').toLowerCase();
+    if (t.indexOf('success') !== -1) return 'success';
+    if (t.indexOf('error') !== -1 || t.indexOf('danger') !== -1) return 'danger';
+    if (t.indexOf('warning') !== -1 || t.indexOf('warn') !== -1) return 'warning';
+    return 'info';
+  }
+
+  function toast(message, type, customTitle) {
     var container = document.getElementById('cmsToastContainer');
-    if (!container || !window.bootstrap) return;
-    var variant = ({ success: 'text-bg-success', danger: 'text-bg-danger', error: 'text-bg-danger', warning: 'text-bg-warning' })[type] || 'text-bg-dark';
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'cmsToastContainer';
+      container.className = 'cms-toast-container no-print';
+      document.body.appendChild(container);
+    }
+    var kind = normalizeToastType(type);
+    var meta = {
+      success: { icon: 'bi-check-lg', title: 'Success' },
+      danger:  { icon: 'bi-x-lg', title: 'Error' },
+      warning: { icon: 'bi-exclamation-lg', title: 'Warning' },
+      info:    { icon: 'bi-info-lg', title: 'Notice' }
+    }[kind];
+    var duration = kind === 'danger' ? 5200 : 3800;
+
     var el = document.createElement('div');
-    el.className = 'toast align-items-center border-0 ' + variant;
-    el.setAttribute('role', 'status');
-    el.innerHTML = '<div class="d-flex"><div class="toast-body small">' + escapeHtml(message) + '</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>';
+    el.className = 'cms-sweet-toast toast-' + kind;
+    el.setAttribute('role', kind === 'danger' ? 'alert' : 'status');
+    el.style.setProperty('--toast-duration', duration + 'ms');
+    el.innerHTML =
+      '<div class="cms-sweet-toast-icon"><i class="bi ' + meta.icon + '"></i></div>' +
+      '<div class="cms-sweet-toast-body">' +
+        '<div class="cms-sweet-toast-title">' + escapeHtml(customTitle || meta.title) + '</div>' +
+        '<div class="cms-sweet-toast-msg">' + escapeHtml(message) + '</div>' +
+      '</div>' +
+      '<button type="button" class="cms-sweet-toast-close" aria-label="Close"><i class="bi bi-x-lg small"></i></button>' +
+      '<div class="cms-sweet-toast-bar"></div>';
+
     container.appendChild(el);
-    var instance = new bootstrap.Toast(el, { delay: 3200 });
-    el.addEventListener('hidden.bs.toast', function () { el.remove(); });
-    instance.show();
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { el.classList.add('is-show'); });
+    });
+
+    var remaining = duration;
+    var startedAt = Date.now();
+    var timer = null;
+    var dismissed = false;
+
+    function dismiss() {
+      if (dismissed) return;
+      dismissed = true;
+      clearTimeout(timer);
+      el.classList.remove('is-show');
+      el.classList.add('is-hiding');
+      setTimeout(function () { el.remove(); }, 280);
+    }
+
+    function startTimer() {
+      startedAt = Date.now();
+      timer = setTimeout(dismiss, remaining);
+    }
+
+    el.addEventListener('mouseenter', function () {
+      clearTimeout(timer);
+      remaining = Math.max(400, remaining - (Date.now() - startedAt));
+    });
+    el.addEventListener('mouseleave', function () {
+      if (!dismissed) startTimer();
+    });
+    el.querySelector('.cms-sweet-toast-close').addEventListener('click', dismiss);
+    startTimer();
   }
 
   function confirmModal(opts) {
@@ -94,8 +153,13 @@ window.CmsUI = (function () {
     });
   });
 
-  // Back to Top button
+  // Auto-display Django flash messages as Sweet-style floating toasts
   document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-cms-flash]').forEach(function (node) {
+      toast(node.dataset.message || '', node.dataset.type || 'info');
+      node.remove();
+    });
+
     var backBtn = document.getElementById('backToTopBtn');
     if (backBtn) {
       window.addEventListener('scroll', function () {

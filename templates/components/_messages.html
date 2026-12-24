@@ -1,10 +1,7 @@
 {% if messages %}
-  <div class="container-fluid px-lg-4 mt-3">
+  <div class="d-none" aria-hidden="true">
     {% for message in messages %}
-      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm mb-2" role="alert">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
+      <div data-cms-flash data-type="{{ message.tags|default:'info' }}" data-message="{{ message }}"></div>
     {% endfor %}
   </div>
 {% endif %}

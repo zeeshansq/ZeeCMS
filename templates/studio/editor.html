@@ -197,6 +197,24 @@
     .bs-chip:hover { border-color: #38bdf8; color: #fff; }
     .bs-chip.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
     #saveStatus { font-size: 0.75rem; color: #94a3b8; }
+    /* Sweet-style floating toasts inside standalone editor */
+    .cms-toast-container { position: fixed; top: 1rem; right: 1rem; z-index: 1095; display: flex; flex-direction: column; gap: 0.65rem; width: min(360px, calc(100vw - 2rem)); pointer-events: none; }
+    .cms-sweet-toast { pointer-events: auto; position: relative; display: flex; align-items: flex-start; gap: 0.75rem; background: #ffffff; color: #1e293b; border: 1px solid #e2e8f0; border-left: 4px solid #0ea5e9; border-radius: 0.75rem; padding: 0.85rem 0.9rem 1rem; box-shadow: 0 12px 28px rgba(15,23,42,.22); overflow: hidden; transform: translateX(115%); opacity: 0; transition: transform .28s cubic-bezier(.22,1,.36,1), opacity .22s ease; }
+    .cms-sweet-toast.is-show { transform: translateX(0); opacity: 1; }
+    .cms-sweet-toast.is-hiding { transform: translateX(115%); opacity: 0; }
+    .cms-sweet-toast-icon { width: 32px; height: 32px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+    .cms-sweet-toast-body { flex: 1; min-width: 0; }
+    .cms-sweet-toast-title { font-size: 0.84rem; font-weight: 700; line-height: 1.25; margin-bottom: 2px; color: #0f172a; }
+    .cms-sweet-toast-msg { font-size: 0.82rem; line-height: 1.38; color: #475569; word-wrap: break-word; }
+    .cms-sweet-toast-close { background: transparent; border: 0; color: #94a3b8; padding: 2px 4px; line-height: 1; cursor: pointer; border-radius: 0.3rem; }
+    .cms-sweet-toast-close:hover { color: #0f172a; background: #f1f5f9; }
+    .cms-sweet-toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform-origin: left center; animation: cmsToastProgress var(--toast-duration, 3800ms) linear forwards; }
+    .cms-sweet-toast:hover .cms-sweet-toast-bar { animation-play-state: paused; }
+    @keyframes cmsToastProgress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    .cms-sweet-toast.toast-success { border-left-color: #16a34a; } .cms-sweet-toast.toast-success .cms-sweet-toast-icon { background: #dcfce7; color: #16a34a; } .cms-sweet-toast.toast-success .cms-sweet-toast-bar { background: #16a34a; }
+    .cms-sweet-toast.toast-danger { border-left-color: #dc2626; } .cms-sweet-toast.toast-danger .cms-sweet-toast-icon { background: #fee2e2; color: #dc2626; } .cms-sweet-toast.toast-danger .cms-sweet-toast-bar { background: #dc2626; }
+    .cms-sweet-toast.toast-warning { border-left-color: #d97706; } .cms-sweet-toast.toast-warning .cms-sweet-toast-icon { background: #fef3c7; color: #d97706; } .cms-sweet-toast.toast-warning .cms-sweet-toast-bar { background: #d97706; }
+    .cms-sweet-toast.toast-info { border-left-color: #0284c7; } .cms-sweet-toast.toast-info .cms-sweet-toast-icon { background: #e0f2fe; color: #0284c7; } .cms-sweet-toast.toast-info .cms-sweet-toast-bar { background: #0284c7; }
     .page-title-input {
       background: #1e293b;
       border: 1px solid #334155;
@@ -500,6 +518,14 @@
             </button>
           </div>
 
+          <!-- HTML Source Code Editor Tool (works on any selected block) -->
+          <div id="htmlSourceBox" class="d-none border border-warning border-opacity-50 rounded p-2 bg-dark mb-2">
+            <div class="small fw-bold text-warning mb-2"><i class="bi bi-code-slash me-1"></i>HTML Code</div>
+            <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold w-100" id="btnEditHtmlSource">
+              <i class="bi bi-braces me-1"></i>Edit HTML Source
+            </button>
+          </div>
+
           <hr class="border-secondary my-3">
 
           <!-- Bootstrap 5 Class Manager (Below) -->
@@ -638,8 +664,31 @@
     </div>
   </div>
 
-  <!-- Shared Toast & Confirmation Modal (used by CmsUI inside standalone editor) -->
-  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="cmsToastContainer" style="z-index: 1090;"></div>
+  <!-- HTML CODE EDITOR MODAL -->
+  <div class="modal fade" id="htmlCodeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h6 class="modal-title fw-bold"><i class="bi bi-code-slash text-warning me-2"></i>Edit HTML Source</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info py-2 px-3 small mb-2">
+            <i class="bi bi-shield-check me-1"></i>Safe Bootstrap 5 HTML tags (<code>div</code>, <code>span</code>, <code>table</code>, <code>pre</code>, <code>code</code>, <code>details</code>, <code>a</code>, <code>img</code>, etc.) are preserved. Unsafe tags like <code>&lt;script&gt;</code> or <code>&lt;iframe&gt;</code> are automatically stripped on save.
+          </div>
+          <textarea id="htmlCodeTextarea" class="form-control font-monospace small bg-dark text-light border-secondary" rows="12" spellcheck="false" placeholder="<div class=&quot;p-3 border rounded&quot;>Your HTML here…</div>"></textarea>
+        </div>
+        <div class="modal-footer py-2">
+          <button type="button" class="btn btn-sm btn-outline-info me-auto" id="btnFormatHtmlSource"><i class="bi bi-text-indent-left me-1"></i>Format</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-sm btn-primary fw-semibold" id="btnApplyHtmlSource"><i class="bi bi-check2 me-1"></i>Apply HTML</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Sweet-Style Toast & Confirmation Modal (used by CmsUI inside standalone editor) -->
+  <div class="cms-toast-container" id="cmsToastContainer"></div>
   <div class="modal fade" id="cmsConfirmModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
       <div class="modal-content">
@@ -926,6 +975,33 @@
       label: blockCard('bi-123', 'Step-by-Step Table', 'Numbered procedure guide in table format', 'amber'),
       category: 'Tables & Data',
       content: `<div class="table-responsive my-3"><table class="table table-hover align-middle"><thead class="table-light"><tr><th style="width:65px;">Step</th><th>Action</th><th>Responsible</th></tr></thead><tbody><tr><td><span class="badge bg-primary">1</span></td><td>Download the request form from the File Store</td><td>Requester</td></tr><tr><td><span class="badge bg-primary">2</span></td><td>Obtain manager approval signature</td><td>Line Manager</td></tr><tr><td><span class="badge bg-success">3</span></td><td>Submit completed form for processing</td><td>Department Desk</td></tr></tbody></table></div>`
+    });
+
+    // HTML & Code Blocks
+    bm.add('bs-custom-html', {
+      label: blockCard('bi-code-square', 'Custom HTML Box', 'Container for pasting/editing custom HTML markup', 'amber'),
+      category: 'HTML & Code',
+      content: `<div class="p-3 my-3 border rounded-3 bg-white"><div class="small text-muted mb-1"><i class="bi bi-code-slash me-1"></i>Custom HTML Block</div><p class="mb-0">Select this block and click <strong>Edit HTML Source</strong> in the right sidebar to write or paste HTML.</p></div>`
+    });
+    bm.add('bs-code-dark', {
+      label: blockCard('bi-terminal', 'Dark Code Block', 'Terminal-style dark snippet box with language header', 'amber'),
+      category: 'HTML & Code',
+      content: `<div class="rounded-3 overflow-hidden border my-3"><div class="bg-dark text-light px-3 py-2 small d-flex justify-content-between align-items-center border-bottom border-secondary"><span class="fw-semibold"><i class="bi bi-terminal me-1 text-info"></i>Code Snippet</span><span class="badge bg-secondary">HTML</span></div><pre class="bg-dark text-light p-3 mb-0 small"><code>&lt;div class="alert alert-info"&gt;\n  Sample markup or command goes here.\n&lt;/div&gt;</code></pre></div>`
+    });
+    bm.add('bs-code-light', {
+      label: blockCard('bi-file-code', 'Light Code Box', 'Clean bordered snippet box for docs & configs', 'amber'),
+      category: 'HTML & Code',
+      content: `<div class="border rounded-3 bg-light p-3 my-3"><div class="small fw-semibold text-secondary mb-2"><i class="bi bi-file-code me-1"></i>Configuration Example</div><pre class="bg-white border rounded p-2 mb-0 small text-dark"><code>key=value\nenabled=true\nmode=production</code></pre></div>`
+    });
+    bm.add('bs-code-collapse', {
+      label: blockCard('bi-braces', 'Collapsible Code', 'Expandable code snippet inside a toggle panel', 'amber'),
+      category: 'HTML & Code',
+      content: `<details class="border rounded-3 my-3 bg-light"><summary class="px-3 py-2 fw-semibold small" style="cursor:pointer;"><i class="bi bi-code-slash me-1 text-primary"></i>Show / Hide Source Code</summary><pre class="bg-dark text-light p-3 mb-0 small rounded-bottom"><code># Paste your reference code or notes here\npython manage.py check</code></pre></details>`
+    });
+    bm.add('bs-code-inline', {
+      label: blockCard('bi-hash', 'Inline Code Callout', 'Guide text featuring highlighted inline code tags', 'amber'),
+      category: 'HTML & Code',
+      content: `<div class="border-start border-4 border-secondary bg-light rounded-end p-3 my-3"><div class="fw-semibold small mb-1"><i class="bi bi-info-circle me-1"></i>Quick Reference</div><p class="small mb-0">Run <code>python manage.py migrate</code> to apply updates, then verify status with <code>python manage.py check</code>.</p></div>`
     });
 
     // Department Templates (Ready-to-use real-world blocks)
@@ -1515,7 +1591,94 @@
       const selTag = sel ? (sel.get('tagName') || '').toLowerCase() : '';
       const canWrapInLink = !!(sel && !link && !img && !['body', 'wrapper', 'html', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'ul', 'ol', 'hr', 'br', 'details'].includes(selTag));
       if (wrapBox) wrapBox.classList.toggle('d-none', !canWrapInLink);
+
+      // Show "Edit HTML Source" on any selected element (except wrapper/body)
+      const htmlBox = document.getElementById('htmlSourceBox');
+      if (htmlBox) htmlBox.classList.toggle('d-none', !(sel && !['body', 'wrapper', 'html'].includes(selTag)));
     }
+
+    // Offline HTML pretty-printer (2-space indentation, preserves <pre>/<code> whitespace)
+    function formatHtmlSource(html) {
+      const VOID_TAGS = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
+      const INLINE_TAGS = new Set(['a','b','em','i','small','span','strong','sub','sup','u','mark','code','label','summary']);
+      const preBlocks = [];
+      let safe = String(html || '').replace(/<(pre|code)([\s\S]*?)>([\s\S]*?)<\/\1>/gi, (m, tag) => {
+        if (tag.toLowerCase() === 'code' && !m.includes('\n')) return m;
+        preBlocks.push(m);
+        return `__CMS_PRE_${preBlocks.length - 1}__`;
+      });
+      safe = safe.replace(/>\s+</g, '><').trim();
+      const tokens = safe.match(/(<[^>]+>|[^<]+)/g) || [];
+      let indent = 0;
+      const lines = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        if (!tok.trim()) continue;
+        if (tok.startsWith('</')) {
+          indent = Math.max(0, indent - 1);
+          lines.push('  '.repeat(indent) + tok.trim());
+        } else if (tok.startsWith('<!--')) {
+          lines.push('  '.repeat(indent) + tok.trim());
+        } else if (tok.startsWith('<')) {
+          const m = tok.match(/^<([a-zA-Z0-9-]+)/);
+          const tag = m ? m[1].toLowerCase() : '';
+          const selfClosing = tok.endsWith('/>') || VOID_TAGS.has(tag);
+          // Keep simple inline tag + text + closing tag on one line
+          const next = tokens[i + 1];
+          const after = tokens[i + 2];
+          if (!selfClosing && INLINE_TAGS.has(tag) && next && !next.startsWith('<') && after === `</${tag}>`) {
+            lines.push('  '.repeat(indent) + tok + next + after);
+            i += 2;
+            continue;
+          }
+          lines.push('  '.repeat(indent) + tok.trim());
+          if (!selfClosing) indent++;
+        } else {
+          lines.push('  '.repeat(indent) + tok.trim());
+        }
+      }
+      return lines.join('\n').replace(/__CMS_PRE_(\d+)__/g, (_, idx) => preBlocks[Number(idx)]);
+    }
+
+    // HTML Source Code Modal handlers
+    let htmlTargetComp = null;
+    document.getElementById('btnEditHtmlSource').onclick = () => {
+      const sel = editor.getSelected();
+      if (!sel) return;
+      htmlTargetComp = sel;
+      const viewEl = sel.getView && sel.getView() ? sel.getView().el : null;
+      const rawHtml = viewEl ? viewEl.outerHTML : (sel.toHTML ? sel.toHTML() : '');
+      document.getElementById('htmlCodeTextarea').value = formatHtmlSource(rawHtml);
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('htmlCodeModal')).show();
+    };
+    document.getElementById('btnFormatHtmlSource').onclick = () => {
+      const ta = document.getElementById('htmlCodeTextarea');
+      ta.value = formatHtmlSource(ta.value);
+    };
+    document.getElementById('htmlCodeModal').addEventListener('hidden.bs.modal', () => {
+      htmlTargetComp = null;
+    });
+    document.getElementById('btnApplyHtmlSource').onclick = () => {
+      const raw = document.getElementById('htmlCodeTextarea').value.trim();
+      if (!htmlTargetComp || !raw) return;
+      const parent = htmlTargetComp.parent ? htmlTargetComp.parent() : null;
+      if (parent) {
+        const idx = parent.components().indexOf(htmlTargetComp);
+        const added = parent.components().add(raw, { at: idx });
+        const newComp = Array.isArray(added) ? added[0] : added;
+        htmlTargetComp.remove();
+        if (newComp) {
+          editor.select(newComp);
+          updateTableToolsVisibility();
+        }
+      } else {
+        htmlTargetComp.components(raw);
+      }
+      CmsEditorState.set({ isDirty: true });
+      const modal = bootstrap.Modal.getInstance(document.getElementById('htmlCodeModal'));
+      if (modal) modal.hide();
+      CmsUI.toast('HTML updated.', 'success');
+    };
 
     function wrapSelectedInLink() {
       const sel = editor.getSelected();
