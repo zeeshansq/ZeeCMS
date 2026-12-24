@@ -999,8 +999,9 @@
     // Double-click empty placeholder image on canvas to open File Store picker directly
     function bindCanvasImageDblClick() {
       const doc = editor.Canvas.getDocument();
-      if (!doc || doc.dataset.cmsImgBound === '1') return;
-      doc.dataset.cmsImgBound = '1';
+      const root = doc && doc.documentElement;
+      if (!root || root.dataset.cmsImgBound === '1') return;
+      root.dataset.cmsImgBound = '1';
       doc.addEventListener('dblclick', e => {
         const imgEl = e.target && e.target.closest ? e.target.closest('img') : null;
         if (!imgEl) return;
