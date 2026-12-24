@@ -45,11 +45,11 @@
         </ul>
         <form method="get" action="{% url 'core:search' %}" class="d-flex me-lg-2 my-2 my-lg-0" role="search">
           <div class="input-group input-group-sm">
-            <input type="search" name="q" value="{{ request.GET.q|default:'' }}" class="form-control bg-dark text-white border-secondary topbar-search-input" placeholder="Search portal…" aria-label="Search organization portal" style="max-width: 170px;">
+            <input type="search" name="q" value="{{ request.GET.q|default:'' }}" class="form-control bg-dark text-white border-secondary topbar-search-input" placeholder="Search portal…" aria-label="Search organization portal">
             <button class="btn btn-outline-secondary text-light" type="submit" title="Search"><i class="bi bi-search"></i></button>
           </div>
         </form>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-lg-0">
           {% if user.is_authenticated %}
           {% if is_org_admin %}
           <a href="{% url 'core:org_dashboard' %}" class="btn btn-sm btn-outline-light">

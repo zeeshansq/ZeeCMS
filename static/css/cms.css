@@ -261,7 +261,7 @@ main.flex-fill {
 }
 
 .news-ticker-viewport {
-  height: 410px;
+  height: 490px;
   overflow: hidden;
   position: relative;
 }
@@ -354,8 +354,13 @@ main.flex-fill {
 /* Studio Layout */
 .studio-sidebar {
   background: #0f172a;
-  min-height: calc(100vh - 56px);
   color: #cbd5e1;
+}
+
+@media (min-width: 768px) {
+  .studio-sidebar {
+    min-height: calc(100vh - 56px);
+  }
 }
 
 .studio-sidebar .nav-link {
@@ -507,4 +512,97 @@ main.flex-fill {
 @media (prefers-reduced-motion: reduce) {
   .news-ticker-track { animation: none !important; }
   .news-ticker-viewport { overflow-y: auto; }
+}
+
+/* ============================================================================
+   Small-Screen & Tablet Responsive Enhancements
+   ============================================================================ */
+/* Prevent horizontal overflow on small screens without adding a scrollbar to .row margins */
+@media (max-width: 767.98px) {
+  .cms-rendered-body .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .cms-rendered-body > table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+.topbar-search-input,
+.dept-search-input {
+  max-width: 170px;
+}
+
+@media (max-width: 991.98px) {
+  .topbar-search-input,
+  .dept-search-input {
+    max-width: none;
+  }
+  .common-topbar .navbar-nav .nav-link,
+  .dept-navbar .navbar-nav .nav-link {
+    padding: 0.5rem 0.65rem;
+  }
+  .news-ticker-viewport {
+    height: 300px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .org-hero {
+    padding: 2.5rem 0;
+  }
+  .org-hero h1 {
+    font-size: clamp(1.7rem, 6vw, 2.3rem);
+  }
+  .org-hero .lead {
+    font-size: 1rem;
+  }
+  .dept-hero {
+    min-height: 130px !important;
+  }
+  .dept-hero h1 {
+    font-size: 1.35rem;
+  }
+  .dept-hero p {
+    font-size: 0.88rem;
+  }
+  .dept-hero-icon,
+  .dept-hero-logo {
+    width: 52px !important;
+    height: 52px !important;
+  }
+  .dept-body-card {
+    min-height: auto;
+  }
+  .cms-breadcrumb {
+    padding: 0.4rem 0.65rem;
+  }
+  .cms-breadcrumb .breadcrumb {
+    font-size: 0.78rem;
+    flex-wrap: wrap;
+    row-gap: 0.15rem;
+  }
+  .studio-sidebar .nav {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .studio-sidebar .nav-item.mt-2 {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: 0 !important;
+  }
+  .studio-sidebar .nav-link {
+    padding: 0.4rem 0.65rem;
+    font-size: 0.82rem;
+    margin-bottom: 0;
+  }
+  .back-to-top-btn {
+    right: 0.85rem;
+    bottom: 0.85rem;
+    width: 36px;
+    height: 36px;
+  }
 }

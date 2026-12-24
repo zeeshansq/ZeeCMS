@@ -62,7 +62,7 @@
         </li>
       </ul>
 
-      <div class="pt-3 border-top border-secondary border-opacity-25 d-grid gap-2">
+      <div class="pt-2 pt-md-3 mt-2 mt-md-0 border-top border-secondary border-opacity-25 d-flex flex-wrap flex-md-column d-md-grid gap-2">
         <a href="{% url 'departments:portal_home' dept_slug=department.slug %}" target="_blank"
           class="btn btn-sm btn-outline-light">
           <i class="bi bi-box-arrow-up-right me-1"></i>View Live Portal
@@ -76,7 +76,7 @@
     </nav>
 
     <!-- Studio Main Workspace -->
-    <div class="col-md-9 col-lg-10 p-4">
+    <div class="col-md-9 col-lg-10 p-3 p-md-4">
       {% block studio_content %}{% endblock %}
     </div>
   </div>

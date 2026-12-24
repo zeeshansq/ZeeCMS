@@ -19,15 +19,15 @@
   {% if department.hero_style == 'image' and department.hero_image %}
   <div class="hero-overlay" style="background: rgba(15,23,42,{{ department.hero_overlay_opacity }});"></div>
   {% endif %}
-  <div class="hero-inner container-fluid px-lg-4 py-4">
+  <div class="hero-inner container-fluid px-3 px-lg-4 py-3 py-md-4">
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
       <div class="d-flex align-items-center gap-3">
         {% if department.logo %}
-        <img src="{{ department.logo.url }}" alt="{{ department.name }}" class="rounded-3 bg-white p-1 shadow"
+        <img src="{{ department.logo.url }}" alt="{{ department.name }}" class="rounded-3 bg-white p-1 shadow dept-hero-logo flex-shrink-0"
           style="height: 68px; width: 68px; object-fit: contain;">
         {% else %}
         <div
-          class="rounded-4 d-flex align-items-center justify-content-center shadow bg-white bg-opacity-25 border border-white border-opacity-25"
+          class="rounded-4 d-flex align-items-center justify-content-center shadow bg-white bg-opacity-25 border border-white border-opacity-25 dept-hero-icon flex-shrink-0"
           style="width: 68px; height: 68px;">
           <i class="bi {{ department.icon }} fs-1 text-white"></i>
         </div>
@@ -116,7 +116,7 @@
       </ul>
       <form method="get" action="{% url 'core:dept_search' dept_slug=department.slug %}" class="d-flex flex-shrink-0 ms-lg-2 my-2 my-lg-0" role="search">
         <div class="input-group input-group-sm">
-          <input type="search" name="q" class="form-control" placeholder="Search {{ department.code }}…" aria-label="Search {{ department.name }}" style="max-width: 170px;">
+          <input type="search" name="q" class="form-control dept-search-input" placeholder="Search {{ department.code }}…" aria-label="Search {{ department.name }}">
           <button class="btn btn-outline-secondary" type="submit" title="Search"><i class="bi bi-search"></i></button>
         </div>
       </form>
@@ -125,12 +125,12 @@
 </nav>
 
 <!-- 3. MAIN THREE-COLUMN PORTAL LAYOUT -->
-<div class="container-fluid px-lg-4 pb-4">
-  <div class="row g-4">
-    <!-- LEFT MENU BAR (top to bottom) -->
+<div class="container-fluid px-3 px-lg-4 pb-4">
+  <div class="row g-3 g-lg-4">
+    <!-- LEFT MENU BAR (top to bottom on desktop, below main body on mobile) -->
     {% if department.show_left_menu %}
-    <aside class="col-lg-2 col-xl-2">
-      <div class="dept-left-menu sticky-top" style="top: 72px;">
+    <aside class="col-lg-2 col-xl-2 order-2 order-lg-1">
+      <div class="dept-left-menu sticky-lg-top" style="top: 72px;">
         <div class="menu-title d-flex align-items-center justify-content-between">
           <span><i class="bi bi-list-ul me-2"></i>{{ department.left_menu_title }}</span>
         </div>
@@ -167,18 +167,18 @@
     </aside>
     {% endif %}
 
-    <!-- CENTER PAGE BODY -->
+    <!-- CENTER PAGE BODY (shown first on mobile) -->
     <section
-      class="{% if department.show_left_menu and department.show_news_sidebar %}col-lg-8 col-xl-8{% elif department.show_left_menu or department.show_news_sidebar %}col-lg-10 col-xl-10{% else %}col-12{% endif %}">
-      <div class="dept-body-card p-4">
+      class="order-1 order-lg-2 {% if department.show_left_menu and department.show_news_sidebar %}col-lg-8 col-xl-8{% elif department.show_left_menu or department.show_news_sidebar %}col-lg-10 col-xl-10{% else %}col-12{% endif %}">
+      <div class="dept-body-card p-3 p-md-4">
         {% block portal_body %}{% endblock %}
       </div>
     </section>
 
     <!-- RIGHT SIDE: MOVING LATEST NEWS SECTION -->
     {% if department.show_news_sidebar %}
-    <aside class="col-lg-2 col-xl-2">
-      <div class="news-ticker-card sticky-top" style="top: 72px;">
+    <aside class="col-lg-2 col-xl-2 order-3">
+      <div class="news-ticker-card sticky-lg-top" style="top: 72px;">
         <div class="news-ticker-header d-flex align-items-center justify-content-between gap-1">
           <span class="text-truncate"><i class="bi bi-broadcast-pin me-1 text-warning"></i>{{ department.news_sidebar_title }}</span>
           <div class="d-flex align-items-center gap-1">

@@ -451,7 +451,19 @@ def studio_nav(request, dept_slug):
             link_type = request.POST.get('link_type', item.link_type)
             page_id = request.POST.get('target_page') or None
             file_id = request.POST.get('target_file') or None
+            parent_id = request.POST.get('parent') or None
             if label:
+                # Validate parent (same dept, not self, strictly 2-level tree)
+                if parent_id:
+                    new_parent = Model.objects.filter(pk=parent_id, department=department, parent__isnull=True).exclude(pk=item.pk).first()
+                    if item.children.exists():
+                        messages.warning(request, f'"{item.label}" has submenu items, so it must remain top-level.')
+                    elif new_parent:
+                        item.parent = new_parent
+                    else:
+                        messages.warning(request, 'Invalid parent selected; keeping current placement.')
+                else:
+                    item.parent = None
                 item.label = label
                 item.icon = request.POST.get('icon', '').strip()
                 item.link_type = link_type
@@ -464,6 +476,28 @@ def studio_nav(request, dept_slug):
                 item.save()
                 log_audit(request, f'nav.{menu_type}.update', Model.__name__, item.label, department=department)
                 messages.success(request, f'Updated "{item.label}".')
+        elif action == 'set_parent':
+            item = get_object_or_404(Model, pk=request.POST.get('item_id'), department=department)
+            parent_id = request.POST.get('parent_id') or None
+            if parent_id:
+                if item.children.exists():
+                    messages.warning(request, f'Move submenu items out of "{item.label}" before nesting it.')
+                else:
+                    new_parent = Model.objects.filter(pk=parent_id, department=department, parent__isnull=True).exclude(pk=item.pk).first()
+                    if new_parent:
+                        item.parent = new_parent
+                        max_child_order = Model.objects.filter(department=department, parent=new_parent).aggregate(m=Max('order'))['m'] or 0
+                        item.order = max_child_order + 1
+                        item.save(update_fields=['parent', 'order'])
+                        log_audit(request, f'nav.{menu_type}.nest', Model.__name__, item.label, f'under={new_parent.label}', department=department)
+                        messages.success(request, f'Moved "{item.label}" under "{new_parent.label}".')
+            else:
+                item.parent = None
+                max_root_order = Model.objects.filter(department=department, parent__isnull=True).aggregate(m=Max('order'))['m'] or 0
+                item.order = max_root_order + 1
+                item.save(update_fields=['parent', 'order'])
+                log_audit(request, f'nav.{menu_type}.unnest', Model.__name__, item.label, department=department)
+                messages.success(request, f'Promoted "{item.label}" to top-level.')
         elif action == 'delete':
             item = Model.objects.filter(pk=request.POST.get('item_id'), department=department).first()
             if item:
@@ -478,14 +512,22 @@ def studio_nav(request, dept_slug):
             log_audit(request, f'nav.{menu_type}.toggle', Model.__name__, item.label, f'is_active={item.is_active}', department=department)
         return redirect('departments:studio_nav', dept_slug=department.slug)
 
-    top_items = DeptTopNavItem.objects.filter(department=department).select_related('parent', 'target_page', 'target_file')
-    left_items = DeptLeftMenuItem.objects.filter(department=department).select_related('parent', 'target_page', 'target_file')
+    def _build_tree(qs):
+        items = list(qs.order_by('order', 'id'))
+        by_parent = {}
+        for i in items:
+            by_parent.setdefault(i.parent_id, []).append(i)
+        roots = by_parent.get(None, [])
+        for r in roots:
+            r.tree_children = by_parent.get(r.id, [])
+        return roots
+
+    top_roots = _build_tree(DeptTopNavItem.objects.filter(department=department).select_related('parent', 'target_page', 'target_file'))
+    left_roots = _build_tree(DeptLeftMenuItem.objects.filter(department=department).select_related('parent', 'target_page', 'target_file'))
     return render(request, 'studio/navigation.html', {
         'department': department,
-        'top_items': top_items,
-        'left_items': left_items,
-        'top_roots': [i for i in top_items if not i.parent_id],
-        'left_roots': [i for i in left_items if not i.parent_id],
+        'top_roots': top_roots,
+        'left_roots': left_roots,
         'pages': Page.objects.filter(department=department).order_by('title'),
         'files': StoredFile.objects.filter(department=department).order_by('title'),
         'studio_tab': 'nav',
