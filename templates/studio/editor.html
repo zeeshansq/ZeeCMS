@@ -27,6 +27,7 @@
     }
     .editor-left {
       width: 286px;
+      flex-shrink: 0;
       background: #0f172a;
       color: #e2e8f0;
       border-right: 1px solid #334155;
@@ -35,12 +36,15 @@
       flex-direction: column;
     }
     .editor-canvas-wrap {
-      flex: 1;
+      flex: 1 1 0;
+      min-width: 0;
       position: relative;
       background: #334155;
+      overflow: hidden;
     }
     .editor-right {
       width: 290px;
+      flex-shrink: 0;
       background: #0f172a;
       color: #e2e8f0;
       border-left: 1px solid #334155;
@@ -48,6 +52,15 @@
       display: flex;
       flex-direction: column;
     }
+    /* Custom outer toolbar & sidebars replace GrapesJS default 85% / 40px canvas offsets */
+    #gjs { width: 100%; height: 100%; }
+    .gjs-cv-canvas {
+      top: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .gjs-pn-panels { display: none !important; }
     .panel-tabs {
       display: flex;
       background: #1e293b;
@@ -947,6 +960,7 @@
 
     // Collapse secondary block categories by default (keep Text & Headings and Tables & Data open)
     editor.on('load', () => {
+      editor.refresh();
       const openByDefault = new Set(['Text & Headings', 'Tables & Data']);
       editor.BlockManager.getCategories().forEach(cat => {
         const label = cat.get('label') || cat.get('id') || '';
