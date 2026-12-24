@@ -70,7 +70,7 @@
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="deptTopNav">
-      <ul class="navbar-nav flex-grow-1 flex-wrap justify-content-start gap-1">
+      <ul class="navbar-nav nav-fill flex-grow-1 gap-1">
         <li class="nav-item">
           <a class="nav-link {% if active_section == 'home' %}active{% endif %}"
             href="{% url 'departments:portal_home' dept_slug=department.slug %}">
@@ -114,7 +114,7 @@
           </a>
         </li>
       </ul>
-      <form method="get" action="{% url 'core:dept_search' dept_slug=department.slug %}" class="d-flex my-2 my-lg-0" role="search">
+      <form method="get" action="{% url 'core:dept_search' dept_slug=department.slug %}" class="d-flex flex-shrink-0 ms-lg-2 my-2 my-lg-0" role="search">
         <div class="input-group input-group-sm">
           <input type="search" name="q" class="form-control" placeholder="Search {{ department.code }}…" aria-label="Search {{ department.name }}" style="max-width: 170px;">
           <button class="btn btn-outline-secondary" type="submit" title="Search"><i class="bi bi-search"></i></button>
