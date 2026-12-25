@@ -38,6 +38,7 @@
             <td class="text-end">
               <div class="btn-group btn-group-sm">
                 <a href="{% url 'departments:page_editor' dept_slug=department.slug page_id=p.id %}" class="btn btn-primary"><i class="bi bi-magic me-1"></i>Visual Edit</a>
+                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editPageModal{{ p.id }}" title="Edit Page Details"><i class="bi bi-pencil"></i></button>
                 <a href="{{ p.get_absolute_url }}" target="_blank" class="btn btn-outline-secondary" title="Preview"><i class="bi bi-box-arrow-up-right"></i></a>
               </div>
               <form method="post" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="toggle_status"><input type="hidden" name="page_id" value="{{ p.id }}"><button class="btn btn-sm btn-outline-success" title="Publish/Unpublish"><i class="bi bi-broadcast"></i></button></form>
@@ -55,6 +56,62 @@
     </table>
   </div>
 </div>
+
+<!-- Edit Page Details Modals (Slug locked to protect links) -->
+{% for p in pages %}
+<div class="modal fade" id="editPageModal{{ p.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="edit">
+      <input type="hidden" name="page_id" value="{{ p.id }}">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Page Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Page Title</label>
+          <input type="text" name="title" value="{{ p.title }}" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold"><i class="bi bi-lock-fill text-success me-1"></i>URL Slug (Protected)</label>
+          <input type="text" value="/p/{{ p.slug }}/" class="form-control font-monospace bg-light text-muted" readonly>
+          <div class="form-text small">Locked so existing menus, bookmarks, and shared links never break.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Short Summary</label>
+          <input type="text" name="summary" value="{{ p.summary }}" class="form-control" placeholder="Brief description below page title">
+        </div>
+        <div class="row g-2 align-items-center">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Status</label>
+            <select name="status" class="form-select form-select-sm">
+              <option value="draft" {% if p.status == 'draft' %}selected{% endif %}>Draft</option>
+              <option value="published" {% if p.status == 'published' %}selected{% endif %}>Published</option>
+              <option value="archived" {% if p.status == 'archived' %}selected{% endif %}>Archived</option>
+            </select>
+          </div>
+          <div class="col-6 d-flex flex-column gap-1 pt-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="show_title_banner" id="showBanner{{ p.id }}" {% if p.show_title_banner %}checked{% endif %}>
+              <label class="form-check-label small" for="showBanner{{ p.id }}">Show title banner</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_homepage" id="edHome{{ p.id }}" {% if p.is_homepage %}checked{% endif %}>
+              <label class="form-check-label small" for="edHome{{ p.id }}">Set as Homepage</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-success fw-semibold px-4"><i class="bi bi-check2-circle me-1"></i>Save Details</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
 
 <!-- Create Page Modal -->
 <div class="modal fade" id="newPageModal" tabindex="-1">

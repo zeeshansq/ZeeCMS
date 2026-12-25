@@ -2,12 +2,29 @@
 
 {% block title %}{{ org_settings.org_name }} — Organization Portal{% endblock %}
 
+{% block extra_css %}
+{% if org_settings.home_use_custom and org_settings.home_css %}<style>{{ org_settings.home_css|safe }}</style>{% endif %}
+{% endblock %}
+
 {% block content %}
-<!-- Organization Hero -->
-<section class="org-hero {{ org_settings.hero_style }}" {% if org_settings.hero_style == 'image' and org_settings.hero_image %}
+{% if org_settings.home_use_custom and org_settings.home_html %}
+  <div class="w-100">
+    {% if is_org_admin %}
+      <div class="bg-light border-bottom px-3 px-lg-5 py-2 d-flex justify-content-between align-items-center small no-print">
+        <span><i class="bi bi-magic text-primary me-1"></i>Showing custom visual-editor layout</span>
+        <a href="{% url 'core:org_home_editor' %}" class="btn btn-sm btn-primary py-0 px-2"><i class="bi bi-pencil-square me-1"></i>Visual Edit Main Page</a>
+      </div>
+    {% endif %}
+    <div class="cms-rendered-body container-fluid px-3 px-lg-5 py-4">
+      {{ org_settings.home_html|safe }}
+    </div>
+  </div>
+{% else %}
+<!-- Organization Hero (Full Width) -->
+<section class="org-hero w-100 {{ org_settings.hero_style }}" {% if org_settings.hero_style == 'image' and org_settings.hero_image %}
   style="background: linear-gradient(rgba(15,23,42,.68), rgba(15,23,42,.72)), url('{{ org_settings.hero_image.url }}') center/cover no-repeat;"
   {% endif %}>
-  <div class="container py-2">
+  <div class="container-fluid px-3 px-lg-5 py-2">
     <div class="row align-items-center g-4">
       <div class="{% if org_settings.show_hero_stats %}col-lg-8{% else %}col-lg-10{% endif %}">
         {% if org_settings.hero_badge_text %}
@@ -28,6 +45,11 @@
           <a href="{{ org_settings.hero_cta_secondary_url|default:'/accounts/login/' }}"
             class="btn btn-outline-light btn-lg px-4">
             <i class="bi bi-pencil-square me-2"></i>{{ org_settings.hero_cta_secondary_text }}
+          </a>
+          {% endif %}
+          {% if is_org_admin %}
+          <a href="{% url 'core:org_home_editor' %}" class="btn btn-warning btn-lg px-4 fw-semibold">
+            <i class="bi bi-magic me-2"></i>Visual Edit
           </a>
           {% endif %}
         </div>
@@ -66,8 +88,8 @@
   </div>
 </section>
 
-<!-- Departments Directory -->
-<section id="departments" class="container py-5">
+<!-- Departments Directory (Full Width) -->
+<section id="departments" class="container-fluid px-3 px-lg-5 py-5">
   <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-2">
     <div>
       <h2 class="fw-bold mb-1">{{ org_settings.departments_section_title|default:"Department Web Portals" }}</h2>
@@ -105,16 +127,15 @@
     </div>
     {% empty %}
     <div class="col-12">
-      <div class="alert alert-info">No departments available yet. Run <code>python manage.py seed_demo</code> or create
-        one in the Admin Hub.</div>
+      <div class="alert alert-info">No departments available yet. Run <code>python manage.py seed_demo</code> or create one in the Admin Hub.</div>
     </div>
     {% endfor %}
   </div>
 </section>
 
-<!-- Organization-wide Latest News -->
+<!-- Organization-wide Latest News (Full Width) -->
 {% if org_settings.show_org_news and latest_news %}
-<section class="container pb-5">
+<section class="container-fluid px-3 px-lg-5 pb-5">
   <div class="bg-white rounded-4 border p-4 shadow-sm">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h4 class="fw-bold mb-0"><i class="bi bi-broadcast text-primary me-2"></i>Latest Across Departments</h4>
@@ -122,7 +143,7 @@
     </div>
     <div class="row g-3">
       {% for item in latest_news %}
-      <div class="col-md-6">
+      <div class="col-md-6 col-xl-4">
         <a href="{{ item.get_url }}"
           class="d-block p-3 border rounded-3 text-decoration-none text-dark h-100 hover-shadow">
           <div class="d-flex align-items-center gap-2 mb-1">
@@ -138,5 +159,6 @@
     </div>
   </div>
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}

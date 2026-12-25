@@ -277,6 +277,27 @@ def studio_pages(request, dept_slug):
                 return redirect('departments:page_editor', dept_slug=department.slug, page_id=page.id)
             except ValidationError as exc:
                 messages.error(request, str(exc.message))
+        elif action == 'edit':
+            page = get_object_or_404(Page, pk=request.POST.get('page_id'), department=department)
+            new_title = request.POST.get('title', '').strip()
+            if not new_title:
+                messages.error(request, 'Page title cannot be empty.')
+            else:
+                # Intentionally keep page.slug unchanged so menus, bookmarks, and links never break.
+                page.title = new_title
+                page.summary = request.POST.get('summary', '').strip()
+                page.status = validate_choice(request.POST.get('status', page.status), Page.STATUS_CHOICES, page.status)
+                page.show_title_banner = request.POST.get('show_title_banner') == 'on'
+                page.updated_by = request.user
+                make_home = request.POST.get('is_homepage') == 'on'
+                if make_home:
+                    page.is_homepage = True
+                page.save()
+                if make_home:
+                    department.default_page = page
+                    department.save(update_fields=['default_page'])
+                log_audit(request, 'page.update_meta', 'Page', page.title, f'slug={page.slug} (preserved)', department=department)
+                messages.success(request, f'Updated details for "{page.title}". Its URL (/p/{page.slug}/) was preserved.')
         elif action == 'delete':
             page = get_object_or_404(Page, pk=request.POST.get('page_id'), department=department)
             title = page.title

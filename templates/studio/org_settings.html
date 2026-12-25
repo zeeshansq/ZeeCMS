@@ -1,307 +1,421 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Org Settings & Common Navbar — {{ org_settings.short_name }}{% endblock %}
+{% block title %}Org Settings &amp; Common Navbar — {{ org_settings.short_name }}{% endblock %}
+
 {% block content %}
-<div class="container py-4">
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+<div class="container-fluid px-3 px-lg-5 py-4">
+  <!-- Header & Quick Actions -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-      <h2 class="fw-bold mb-1"><i class="bi bi-sliders text-primary me-2"></i>Organization Settings &amp; Common Top Navbar</h2>
-      <p class="text-muted mb-0">Every option below applies live across the main landing page, shared top navbar, announcement bar, and footer.</p>
+      <h2 class="fw-bold mb-1"><i class="bi bi-sliders text-primary me-2"></i>Organization Settings &amp; Common Navbar</h2>
+      <p class="text-muted small mb-0">Customize branding, theme colors, main landing page, announcements, and multi-level common navigation across all directorates.</p>
     </div>
-    <div class="d-flex gap-2">
-      <a href="{% url 'core:home' %}" target="_blank" class="btn btn-outline-primary btn-sm"><i class="bi bi-box-arrow-up-right me-1"></i>Preview Home</a>
-      <a href="{% url 'core:org_dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Admin Hub</a>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'core:org_home_editor' %}" class="btn btn-primary btn-sm fw-semibold">
+        <i class="bi bi-magic me-1"></i>Visual Edit Main Page
+      </a>
+      <a href="{% url 'core:org_users' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-people me-1"></i>Users &amp; Roles
+      </a>
+      <a href="{% url 'core:home' %}" target="_blank" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-box-arrow-up-right me-1"></i>View Live Portal
+      </a>
+      <a href="{% url 'core:org_dashboard' %}" class="btn btn-outline-dark btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Admin Hub
+      </a>
     </div>
   </div>
 
-  <div class="row g-4">
-    <!-- Main Settings Form -->
-    <div class="col-lg-7">
-      <form method="post" enctype="multipart/form-data">
+  <!-- Main Page Mode Status Strip -->
+  <div class="card border-0 shadow-sm rounded-3 mb-4 {% if org_settings.home_use_custom %}border-start border-4 border-success{% else %}border-start border-4 border-primary{% endif %}">
+    <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="small">
+        {% if org_settings.home_use_custom %}
+          <span class="badge bg-success me-2">Custom Visual Layout</span>
+          The main landing page (<code>/</code>) is rendering your custom visual-editor design.
+        {% else %}
+          <span class="badge bg-primary me-2">Default Auto Layout</span>
+          The main landing page (<code>/</code>) uses the Hero, Directorate Grid &amp; News settings below.
+        {% endif %}
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'core:org_home_editor' %}" class="btn btn-sm btn-outline-primary py-0 px-2"><i class="bi bi-pencil-square me-1"></i>Open Visual Editor</a>
+        {% if org_settings.home_use_custom %}
+          <form method="post" action="{% url 'core:org_home_editor_reset' %}" data-confirm="Switch main page back to the default layout? Your custom draft will stay saved." data-confirm-title="Reset Main Page Layout" data-confirm-label="Switch to Default">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-warning py-0 px-2">Use Default Layout</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Navigation (4 focused tabs) -->
+  <ul class="nav nav-pills gap-1 mb-3 flex-wrap" id="orgSettingsTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active btn-sm" id="tab-general-btn" data-bs-toggle="pill" data-bs-target="#tab-general" type="button" role="tab">
+        <i class="bi bi-palette me-1"></i>Identity &amp; Theme
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link btn-sm" id="tab-announce-btn" data-bs-toggle="pill" data-bs-target="#tab-announce" type="button" role="tab">
+        <i class="bi bi-megaphone me-1"></i>Announcement &amp; Footer
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link btn-sm" id="tab-navbar-btn" data-bs-toggle="pill" data-bs-target="#tab-navbar" type="button" role="tab">
+        <i class="bi bi-layout-navbar me-1"></i>Common Top Navbar
+        <span class="badge bg-light text-dark border ms-1">{{ common_nav|length }}</span>
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link btn-sm" id="tab-depts-btn" data-bs-toggle="pill" data-bs-target="#tab-depts" type="button" role="tab">
+        <i class="bi bi-building-add me-1"></i>New Directorate
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="orgSettingsTabContent">
+    <!-- SETTINGS FORM WRAPPER (covers Identity, Hero, Announcement & Footer tabs) -->
+    <div class="tab-pane fade show active" id="tab-general" role="tabpanel">
+      <form method="post" enctype="multipart/form-data" id="orgMainSettingsForm">
         {% csrf_token %}
         <input type="hidden" name="action" value="save_settings">
-
-        <!-- 1. Identity & Branding Colors -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
-          <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-palette me-2 text-primary"></i>1. Identity &amp; Theme Colors</div>
-          <div class="card-body row g-3">
-            <div class="col-md-8">
-              <label class="form-label fw-semibold small">Organization Name</label>
-              <input type="text" name="org_name" value="{{ org_settings.org_name }}" class="form-control" required>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label fw-semibold small">Short Brand</label>
-              <input type="text" name="short_name" value="{{ org_settings.short_name }}" class="form-control">
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-semibold small">Tagline</label>
-              <input type="text" name="tagline" value="{{ org_settings.tagline }}" class="form-control">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-semibold small">Organization Logo</label>
-              <input type="file" name="logo" class="form-control form-control-sm" accept="image/*">
-              {% if org_settings.logo %}
-                <div class="d-flex align-items-center gap-2 mt-1 small">
-                  <img src="{{ org_settings.logo.url }}" height="26" class="rounded border">
-                  <label class="form-check-label text-danger"><input type="checkbox" class="form-check-input me-1" name="clear_logo">Remove logo</label>
-                </div>
-              {% endif %}
-            </div>
-            <div class="col-md-6">
-              <div class="row g-2">
-                <div class="col-6">
-                  <label class="form-label small fw-semibold">Primary Color</label>
-                  <input type="color" name="primary_color" value="{{ org_settings.primary_color }}" class="form-control form-control-color w-100">
-                </div>
-                <div class="col-6">
-                  <label class="form-label small fw-semibold">Accent Color</label>
-                  <input type="color" name="accent_color" value="{{ org_settings.accent_color }}" class="form-control form-control-color w-100">
-                </div>
-                <div class="col-6">
-                  <label class="form-label small fw-semibold">Top Navbar BG</label>
-                  <input type="color" name="topbar_bg_color" value="{{ org_settings.topbar_bg_color }}" class="form-control form-control-color w-100">
-                </div>
-                <div class="col-6">
-                  <label class="form-label small fw-semibold">Footer BG</label>
-                  <input type="color" name="footer_bg_color" value="{{ org_settings.footer_bg_color }}" class="form-control form-control-color w-100">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2. Hero Section -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
-          <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-card-image me-2 text-success"></i>2. Landing Page Hero Section</div>
-          <div class="card-body row g-3">
-            <div class="col-md-6">
-              <label class="form-label fw-semibold small">Hero Badge Pill</label>
-              <input type="text" name="hero_badge_text" value="{{ org_settings.hero_badge_text }}" class="form-control">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-semibold small">Hero Style</label>
-              <select name="hero_style" class="form-select">
-                {% for k, lbl in org_settings.HERO_STYLES %}
-                  <option value="{{ k }}" {% if org_settings.hero_style == k %}selected{% endif %}>{{ lbl }}</option>
-                {% endfor %}
-              </select>
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-semibold small">Hero Title</label>
-              <input type="text" name="hero_title" value="{{ org_settings.hero_title }}" class="form-control">
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-semibold small">Hero Subtitle</label>
-              <textarea name="hero_subtitle" rows="2" class="form-control">{{ org_settings.hero_subtitle }}</textarea>
-            </div>
-            <div class="col-md-5">
-              <label class="form-label fw-semibold small">Primary CTA Label</label>
-              <input type="text" name="hero_cta_primary_text" value="{{ org_settings.hero_cta_primary_text }}" class="form-control">
-            </div>
-            <div class="col-md-7">
-              <label class="form-label fw-semibold small">Primary CTA URL</label>
-              <input type="text" name="hero_cta_primary_url" value="{{ org_settings.hero_cta_primary_url }}" class="form-control">
-            </div>
-            <div class="col-md-5">
-              <label class="form-label fw-semibold small">Secondary CTA Label</label>
-              <input type="text" name="hero_cta_secondary_text" value="{{ org_settings.hero_cta_secondary_text }}" class="form-control">
-            </div>
-            <div class="col-md-7">
-              <label class="form-label fw-semibold small">Secondary CTA URL</label>
-              <input type="text" name="hero_cta_secondary_url" value="{{ org_settings.hero_cta_secondary_url }}" class="form-control">
-            </div>
-            <div class="col-md-7">
-              <label class="form-label fw-semibold small">Custom Hero Image (for Image style)</label>
-              <input type="file" name="hero_image" class="form-control form-control-sm" accept="image/*">
-              {% if org_settings.hero_image %}
-                <label class="form-check-label small text-danger mt-1"><input type="checkbox" class="form-check-input me-1" name="clear_hero_image">Remove hero image</label>
-              {% endif %}
-            </div>
-            <div class="col-md-5 d-flex align-items-end">
-              <div class="form-check form-switch mb-2">
-                <input class="form-check-input" type="checkbox" name="show_hero_stats" id="showStats" {% if org_settings.show_hero_stats %}checked{% endif %}>
-                <label class="form-check-label small fw-semibold" for="showStats">Show KPI Stats Cards</label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. Landing Page Layout & Sections -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
-          <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-layout-text-window me-2 text-info"></i>3. Directory &amp; News Sections</div>
-          <div class="card-body row g-3">
-            <div class="col-md-7">
-              <label class="form-label fw-semibold small">Departments Section Title</label>
-              <input type="text" name="departments_section_title" value="{{ org_settings.departments_section_title }}" class="form-control">
-            </div>
-            <div class="col-md-5">
-              <label class="form-label fw-semibold small">Cards per Row (Desktop)</label>
-              <select name="departments_grid_cols" class="form-select">
-                {% for k, lbl in org_settings.GRID_COL_CHOICES %}
-                  <option value="{{ k }}" {% if org_settings.departments_grid_cols == k %}selected{% endif %}>{{ lbl }}</option>
-                {% endfor %}
-              </select>
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-semibold small">Departments Section Subtitle</label>
-              <input type="text" name="departments_section_subtitle" value="{{ org_settings.departments_section_subtitle }}" class="form-control">
-            </div>
-            <div class="col-md-7 d-flex align-items-center">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" name="show_org_news" id="showOrgNews" {% if org_settings.show_org_news %}checked{% endif %}>
-                <label class="form-check-label small fw-semibold" for="showOrgNews">Show "Latest Across Departments" News Section</label>
-              </div>
-            </div>
-            <div class="col-md-5">
-              <label class="form-label fw-semibold small">Max News Items on Home</label>
-              <input type="number" min="2" max="20" name="org_news_max_items" value="{{ org_settings.org_news_max_items }}" class="form-control">
-            </div>
-          </div>
-        </div>
-
-        <!-- 4. Announcement Banner -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
-          <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-megaphone me-2 text-warning"></i>4. Global Announcement Banner</div>
-          <div class="card-body row g-3">
-            <div class="col-md-6 d-flex align-items-center">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" name="announcement_active" id="annActive" {% if org_settings.announcement_active %}checked{% endif %}>
-                <label class="form-check-label small fw-semibold" for="annActive">Show Dismissible Announcement Banner</label>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-semibold small">Banner Color Style</label>
-              <select name="announcement_style" class="form-select">
-                {% for k, lbl in org_settings.ANNOUNCEMENT_STYLES %}
-                  <option value="{{ k }}" {% if org_settings.announcement_style == k %}selected{% endif %}>{{ lbl }}</option>
-                {% endfor %}
-              </select>
-            </div>
-            <div class="col-12">
-              <input type="text" name="announcement_text" value="{{ org_settings.announcement_text }}" class="form-control" placeholder="e.g. Scheduled system maintenance on Saturday 10 PM">
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. Contact, Footer & Global Custom CSS -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
-          <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-envelope-paper me-2 text-secondary"></i>5. Contact Info, Footer &amp; Custom CSS</div>
-          <div class="card-body row g-3">
-            <div class="col-md-6">
-              <label class="form-label fw-semibold small">Contact Email</label>
-              <input type="text" name="contact_email" value="{{ org_settings.contact_email }}" class="form-control">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-semibold small">Contact Phone</label>
-              <input type="text" name="contact_phone" value="{{ org_settings.contact_phone }}" class="form-control">
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-semibold small">Headquarters Address</label>
-              <input type="text" name="address" value="{{ org_settings.address }}" class="form-control">
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-semibold small">Footer Copyright Text</label>
-              <input type="text" name="footer_text" value="{{ org_settings.footer_text }}" class="form-control">
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-semibold small">Global Custom CSS (Applied Site-Wide)</label>
-              <textarea name="custom_css" rows="4" class="form-control font-monospace small" placeholder="/* Optional CSS applied across all portals */">{{ org_settings.custom_css }}</textarea>
-            </div>
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-primary btn-lg px-4 mb-4"><i class="bi bi-check2-circle me-2"></i>Save Organization Settings</button>
       </form>
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+              <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-palette me-2 text-primary"></i>Organization Identity &amp; Theme Colors</div>
+              <div class="card-body row g-3">
+                <div class="col-md-8">
+                  <label class="form-label small fw-semibold">Full Organization Name</label>
+                  <input type="text" name="org_name" value="{{ org_settings.org_name }}" class="form-control">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Navbar Short Name</label>
+                  <input type="text" name="short_name" value="{{ org_settings.short_name }}" class="form-control">
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Tagline</label>
+                  <input type="text" name="tagline" value="{{ org_settings.tagline }}" class="form-control">
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Organization Logo</label>
+                  <div class="d-flex flex-wrap align-items-center gap-3">
+                    {% if org_settings.logo %}
+                      <img src="{{ org_settings.logo.url }}" alt="Logo" height="44" class="rounded border bg-white p-1">
+                      <label class="small text-danger"><input type="checkbox" name="clear_logo" class="form-check-input me-1">Remove logo</label>
+                    {% endif %}
+                    <input type="file" name="logo" accept="image/*" class="form-control form-control-sm" style="max-width: 300px;">
+                  </div>
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold">Primary Color</label>
+                  <input type="color" name="primary_color" value="{{ org_settings.primary_color|default:'#0f3a6d' }}" class="form-control form-control-color w-100">
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold">Accent Color</label>
+                  <input type="color" name="accent_color" value="{{ org_settings.accent_color|default:'#0284c7' }}" class="form-control form-control-color w-100">
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold">Top Navbar BG</label>
+                  <input type="color" name="topbar_bg_color" value="{{ org_settings.topbar_bg_color|default:'#0f172a' }}" class="form-control form-control-color w-100">
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold">Footer BG</label>
+                  <input type="color" name="footer_bg_color" value="{{ org_settings.footer_bg_color|default:'#0f172a' }}" class="form-control form-control-color w-100">
+                </div>
+              </div>
+              <div class="card-footer bg-white d-flex justify-content-end py-3">
+                <button class="btn btn-primary fw-semibold px-4"><i class="bi bi-check2-circle me-1"></i>Save Organization Settings</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Theme Preview Card -->
+          <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+              <div class="px-3 py-2 text-white small fw-bold d-flex justify-content-between" id="previewTopbar" style="background: {{ org_settings.topbar_bg_color|default:'#0f172a' }};">
+                <span>{{ org_settings.short_name }}</span>
+                <span class="opacity-75">Preview</span>
+              </div>
+              <div class="p-3 bg-white">
+                <div class="small text-muted mb-2">Current Color Palette</div>
+                <div class="d-flex gap-2 mb-3">
+                  <div class="flex-fill rounded p-2 text-white text-center small" style="background: {{ org_settings.primary_color|default:'#0f3a6d' }};">Primary</div>
+                  <div class="flex-fill rounded p-2 text-white text-center small" style="background: {{ org_settings.accent_color|default:'#0284c7' }};">Accent</div>
+                </div>
+                <p class="small text-muted mb-0">Changes apply across the main portal, common navbar, and footer immediately after saving.</p>
+              </div>
+              <div class="px-3 py-2 text-white-50 small text-center" style="background: {{ org_settings.footer_bg_color|default:'#0f172a' }};">
+                Footer Preview
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% if not org_settings.home_use_custom %}
+        <!-- Collapsed Legacy Default Layout Settings (shown only when Visual Editor custom layout is OFF) -->
+        <div class="accordion mt-4" id="legacyHomeAccordion">
+          <div class="accordion-item border-0 shadow-sm rounded-3 overflow-hidden">
+            <h2 class="accordion-header">
+              <button class="accordion-button collapsed bg-white fw-semibold small py-3" type="button" data-bs-toggle="collapse" data-bs-target="#legacyHomeBody">
+                <i class="bi bi-layout-text-window-reverse text-secondary me-2"></i>Legacy Default Layout Settings (Hero, Directory &amp; News)
+              </button>
+            </h2>
+            <div id="legacyHomeBody" class="accordion-collapse collapse" data-bs-parent="#legacyHomeAccordion">
+              <div class="accordion-body border-top row g-3">
+                <div class="col-12">
+                  <div class="alert alert-info py-2 px-3 small mb-0">
+                    <i class="bi bi-info-circle me-1"></i>These settings only affect the default auto-generated home page. Once you publish a layout in the <strong>Visual Editor</strong>, this section is automatically hidden.
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Hero Badge Text</label>
+                  <input type="text" name="hero_badge_text" value="{{ org_settings.hero_badge_text }}" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold">Hero Background Style</label>
+                  <select name="hero_style" class="form-select form-select-sm">
+                    {% for val, lbl in org_settings.HERO_STYLES %}
+                      <option value="{{ val }}" {% if org_settings.hero_style == val %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Hero Title</label>
+                  <input type="text" name="hero_title" value="{{ org_settings.hero_title }}" class="form-control form-control-sm">
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Hero Subtitle</label>
+                  <textarea name="hero_subtitle" rows="2" class="form-control form-control-sm">{{ org_settings.hero_subtitle }}</textarea>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Custom Hero Image</label>
+                  <div class="d-flex flex-wrap align-items-center gap-3">
+                    {% if org_settings.hero_image %}
+                      <img src="{{ org_settings.hero_image.url }}" alt="Hero" height="40" class="rounded border">
+                      <label class="small text-danger"><input type="checkbox" name="clear_hero_image" class="form-check-input me-1">Remove image</label>
+                    {% endif %}
+                    <input type="file" name="hero_image" accept="image/*" class="form-control form-control-sm" style="max-width: 280px;">
+                  </div>
+                </div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Primary CTA Label</label><input type="text" name="hero_cta_primary_text" value="{{ org_settings.hero_cta_primary_text }}" class="form-control form-control-sm"></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Primary CTA URL</label><input type="text" name="hero_cta_primary_url" value="{{ org_settings.hero_cta_primary_url }}" class="form-control form-control-sm"></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Secondary CTA Label</label><input type="text" name="hero_cta_secondary_text" value="{{ org_settings.hero_cta_secondary_text }}" class="form-control form-control-sm"></div>
+                <div class="col-md-3"><label class="form-label small fw-semibold">Secondary CTA URL</label><input type="text" name="hero_cta_secondary_url" value="{{ org_settings.hero_cta_secondary_url }}" class="form-control form-control-sm"></div>
+                <div class="col-md-8"><label class="form-label small fw-semibold">Departments Section Heading</label><input type="text" name="departments_section_title" value="{{ org_settings.departments_section_title }}" class="form-control form-control-sm"></div>
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold">Cards per Row</label>
+                  <select name="departments_grid_cols" class="form-select form-select-sm">
+                    {% for val, lbl in org_settings.GRID_COL_CHOICES %}
+                      <option value="{{ val }}" {% if org_settings.departments_grid_cols == val %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-12"><label class="form-label small fw-semibold">Departments Section Subtitle</label><input type="text" name="departments_section_subtitle" value="{{ org_settings.departments_section_subtitle }}" class="form-control form-control-sm"></div>
+                <div class="col-md-4 d-flex align-items-center"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="show_hero_stats" id="showStats" {% if org_settings.show_hero_stats %}checked{% endif %}><label class="form-check-label small" for="showStats">Show Hero KPI stats</label></div></div>
+                <div class="col-md-4 d-flex align-items-center"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="show_org_news" id="showOrgNews" {% if org_settings.show_org_news %}checked{% endif %}><label class="form-check-label small" for="showOrgNews">Show Latest News section</label></div></div>
+                <div class="col-md-4"><label class="form-label small fw-semibold">Max News Items</label><input type="number" name="org_news_max_items" min="2" max="20" value="{{ org_settings.org_news_max_items }}" class="form-control form-control-sm"></div>
+                <div class="col-12 d-flex justify-content-end"><button class="btn btn-primary btn-sm px-4"><i class="bi bi-check2-circle me-1"></i>Save Organization Settings</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
     </div>
 
-    <!-- Right Column: Common Top Navbar & Create Dept -->
-    <div class="col-lg-5">
-      <div class="card border-0 shadow-sm rounded-4 mb-4">
-        <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-layout-navbar me-2 text-primary"></i>Common Top Navbar Items</div>
-        <div class="card-body">
-          <form method="post" class="border rounded-3 p-3 bg-light mb-3">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="add_nav">
-            <div class="mb-2">
-              <input type="text" name="label" class="form-control form-control-sm" required placeholder="Link Label (e.g. NSD Portal)">
+    <!-- ANNOUNCEMENT & FOOTER TAB -->
+    <div class="tab-pane fade" id="tab-announce" role="tabpanel">
+      <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-megaphone me-2 text-warning"></i>Global Announcement Banner</div>
+        <div class="card-body row g-3">
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold">Announcement Text</label>
+            <input type="text" name="announcement_text" value="{{ org_settings.announcement_text }}" class="form-control form-control-sm" placeholder="e.g. Scheduled intranet maintenance on Friday 8:00 PM PKT.">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Banner Style</label>
+            <select name="announcement_style" class="form-select form-select-sm">
+              {% for val, lbl in org_settings.ANNOUNCEMENT_STYLES %}
+                <option value="{{ val }}" {% if org_settings.announcement_style == val %}selected{% endif %}>{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="announcement_active" id="annActive" {% if org_settings.announcement_active %}checked{% endif %}>
+              <label class="form-check-label small fw-semibold" for="annActive">Display announcement banner across all pages</label>
             </div>
-            <div class="mb-2">
-              <input type="text" name="url" class="form-control form-control-sm" required placeholder="URL (e.g. /dept/nsd/)">
-            </div>
-            <div class="row g-2 mb-2">
-              <div class="col-8"><input type="text" name="icon" class="form-control form-control-sm" placeholder="Icon (e.g. bi-shield-check)"></div>
-              <div class="col-4"><input type="number" name="order" class="form-control form-control-sm" value="0" placeholder="Order"></div>
-            </div>
-            <div class="d-flex justify-content-between align-items-center">
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="open_in_new_tab" id="cNewTab">
-                <label class="form-check-label small" for="cNewTab">New tab</label>
-              </div>
-              <button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Link</button>
-            </div>
-          </form>
-
-          <ul class="list-group list-group-flush">
-            {% for item in common_nav %}
-              <li class="list-group-item px-0">
-                <div class="d-flex align-items-center justify-content-between gap-2">
-                  <div class="min-w-0">
-                    <div class="fw-semibold small">
-                      <span class="badge bg-light text-muted border me-1">{{ item.order }}</span>
-                      {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}{{ item.label }}
-                      {% if not item.is_active %}<span class="badge bg-secondary ms-1">Hidden</span>{% endif %}
-                    </div>
-                    <div class="text-muted font-monospace text-truncate" style="font-size: 0.72rem;">{{ item.url }}</div>
-                  </div>
-                  <div class="d-flex gap-1">
-                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#editNav{{ item.id }}" title="Edit"><i class="bi bi-pencil"></i></button>
-                    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_nav"><input type="hidden" name="item_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-secondary" title="Show/Hide"><i class="bi bi-eye"></i></button></form>
-                    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_nav"><input type="hidden" name="item_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
-                  </div>
-                </div>
-                <div class="collapse mt-2" id="editNav{{ item.id }}">
-                  <form method="post" class="p-2 bg-light rounded border row g-2">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="edit_nav">
-                    <input type="hidden" name="item_id" value="{{ item.id }}">
-                    <div class="col-7"><input type="text" name="label" value="{{ item.label }}" class="form-control form-control-sm" required></div>
-                    <div class="col-5"><input type="number" name="order" value="{{ item.order }}" class="form-control form-control-sm"></div>
-                    <div class="col-7"><input type="text" name="url" value="{{ item.url }}" class="form-control form-control-sm" required></div>
-                    <div class="col-5"><input type="text" name="icon" value="{{ item.icon }}" class="form-control form-control-sm" placeholder="bi-icon"></div>
-                    <div class="col-12 d-flex justify-content-between align-items-center">
-                      <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="open_in_new_tab" {% if item.open_in_new_tab %}checked{% endif %}>New tab</label>
-                      <button class="btn btn-sm btn-success">Update</button>
-                    </div>
-                  </form>
-                </div>
-              </li>
-            {% empty %}
-              <li class="list-group-item text-muted small text-center">No common links added yet.</li>
-            {% endfor %}
-          </ul>
+          </div>
         </div>
       </div>
 
-      <!-- Create New Directorate -->
-      <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-plus-square me-2 text-success"></i>Create New Directorate Portal</div>
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-envelope-paper me-2 text-secondary"></i>Contact Info, Footer &amp; Custom CSS</div>
+        <div class="card-body row g-3">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Contact Email</label>
+            <input type="email" name="contact_email" value="{{ org_settings.contact_email }}" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Contact Phone</label>
+            <input type="text" name="contact_phone" value="{{ org_settings.contact_phone }}" class="form-control form-control-sm">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Headquarters Address</label>
+            <input type="text" name="address" value="{{ org_settings.address }}" class="form-control form-control-sm">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Footer Copyright Text</label>
+            <input type="text" name="footer_text" value="{{ org_settings.footer_text }}" class="form-control form-control-sm">
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Organization Custom CSS (Advanced)</label>
+            <textarea name="custom_css" rows="4" class="form-control form-control-sm font-monospace" placeholder="/* Optional CSS overrides */">{{ org_settings.custom_css }}</textarea>
+          </div>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-end py-3">
+          <button class="btn btn-primary fw-semibold px-4"><i class="bi bi-check2-circle me-1"></i>Save Organization Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMMON TOP NAVBAR (MULTI-LEVEL DROPDOWNS) TAB -->
+    <div class="tab-pane fade" id="tab-navbar" role="tabpanel">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-plus-circle me-2 text-primary"></i>Add Navbar Item / Submenu</div>
+            <div class="card-body">
+              <form method="post" class="row g-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_nav">
+                <div class="col-12">
+                  <label class="form-label small fw-semibold mb-1">Label</label>
+                  <input type="text" name="label" class="form-control form-control-sm" required placeholder="e.g. Policies &amp; Guides">
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold mb-1">URL (use <code>#</code> for dropdown-only parent)</label>
+                  <input type="text" name="url" class="form-control form-control-sm" value="#" placeholder="/dept/nsd/ or https://...">
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold mb-1">Parent Menu (supports multi-level dropdowns)</label>
+                  <select name="parent" class="form-select form-select-sm">
+                    <option value="">Top-level item</option>
+                    {% for opt in all_nav_options %}
+                      <option value="{{ opt.id }}">{% if opt.tree_depth == 1 %}↳ {% elif opt.tree_depth >= 2 %}&nbsp;&nbsp;↳ {% endif %}{{ opt.label }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-8">
+                  <label class="form-label small fw-semibold mb-1">Bootstrap Icon</label>
+                  <input type="text" name="icon" class="form-control form-control-sm" placeholder="e.g. bi-shield-check">
+                </div>
+                <div class="col-4">
+                  <label class="form-label small fw-semibold mb-1">Order</label>
+                  <input type="number" name="order" value="0" class="form-control form-control-sm">
+                </div>
+                <div class="col-12 pt-1">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="open_in_new_tab" id="cNavNew">
+                    <label class="form-check-label small" for="cNavNew">Open in new tab</label>
+                  </div>
+                </div>
+                <div class="col-12 mt-2">
+                  <button class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-lg me-1"></i>Add Navbar Item</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white py-3 fw-bold d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-diagram-2 me-2 text-primary"></i>Menu Hierarchy</span>
+              <span class="small text-muted fw-normal">Supports nested dropdowns (up to 3 levels)</span>
+            </div>
+            <ul class="list-group list-group-flush">
+              {% for item in common_nav %}
+                <li class="list-group-item">
+                  <div class="d-flex justify-content-between align-items-center gap-2" style="padding-left: {{ item.indent_px }}px;">
+                    <div class="min-w-0">
+                      <div class="small fw-semibold">
+                        {% if item.tree_depth > 0 %}<span class="text-primary me-1">↳</span>{% endif %}
+                        {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}
+                        {{ item.label }}
+                        {% if item.has_children %}<span class="badge bg-primary-subtle text-primary ms-1">Dropdown</span>{% endif %}
+                        {% if not item.is_active %}<span class="badge bg-secondary ms-1">Hidden</span>{% endif %}
+                      </div>
+                      <div class="text-muted text-truncate" style="font-size: 0.72rem;">{{ item.url }} · Order {{ item.order }}</div>
+                    </div>
+                    <div class="d-flex gap-1 flex-shrink-0">
+                      {% if item.parent_id %}
+                        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="promote_nav"><input type="hidden" name="item_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-secondary py-0 px-1" title="Move to top-level"><i class="bi bi-arrow-left-short"></i></button></form>
+                      {% endif %}
+                      <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-bs-toggle="collapse" data-bs-target="#editOrgNav{{ item.id }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_nav"><input type="hidden" name="item_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-secondary py-0 px-2" title="Show/Hide"><i class="bi {% if item.is_active %}bi-eye{% else %}bi-eye-slash{% endif %}"></i></button></form>
+                      <form method="post" data-confirm="Delete '{{ item.label }}'{% if item.has_children %} and all its submenu items{% endif %}?" data-confirm-title="Delete Navbar Item">{% csrf_token %}<input type="hidden" name="action" value="delete_nav"><input type="hidden" name="item_id" value="{{ item.id }}"><button class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-trash"></i></button></form>
+                    </div>
+                  </div>
+                  <div class="collapse mt-2" id="editOrgNav{{ item.id }}">
+                    <form method="post" class="p-2 bg-light rounded border row g-2">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="edit_nav">
+                      <input type="hidden" name="item_id" value="{{ item.id }}">
+                      <div class="col-md-6"><label class="form-label mb-0 text-muted" style="font-size:0.7rem;">Label</label><input type="text" name="label" value="{{ item.label }}" class="form-control form-control-sm" required></div>
+                      <div class="col-md-6"><label class="form-label mb-0 text-muted" style="font-size:0.7rem;">URL</label><input type="text" name="url" value="{{ item.url }}" class="form-control form-control-sm" required></div>
+                      <div class="col-md-5">
+                        <label class="form-label mb-0 text-muted" style="font-size:0.7rem;">Parent</label>
+                        <select name="parent" class="form-select form-select-sm">
+                          <option value="">Top-level item</option>
+                          {% for opt in all_nav_options %}
+                            {% if opt.id != item.id %}
+                              <option value="{{ opt.id }}" {% if item.parent_id == opt.id %}selected{% endif %}>{% if opt.tree_depth == 1 %}↳ {% elif opt.tree_depth >= 2 %}&nbsp;&nbsp;↳ {% endif %}{{ opt.label }}</option>
+                            {% endif %}
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="col-md-4"><label class="form-label mb-0 text-muted" style="font-size:0.7rem;">Icon</label><input type="text" name="icon" value="{{ item.icon }}" class="form-control form-control-sm" placeholder="bi-icon"></div>
+                      <div class="col-md-3"><label class="form-label mb-0 text-muted" style="font-size:0.7rem;">Order</label><input type="number" name="order" value="{{ item.order }}" class="form-control form-control-sm"></div>
+                      <div class="col-12 d-flex justify-content-between align-items-center">
+                        <label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="open_in_new_tab" {% if item.open_in_new_tab %}checked{% endif %}>Open in new tab</label>
+                        <button class="btn btn-sm btn-success">Update</button>
+                      </div>
+                    </form>
+                  </div>
+                </li>
+              {% empty %}
+                <li class="list-group-item text-muted small text-center py-4">No common navbar items yet. Add one on the left!</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CREATE NEW DIRECTORATE TAB -->
+    <div class="tab-pane fade" id="tab-depts" role="tabpanel">
+      <div class="card border-0 shadow-sm rounded-3" style="max-width: 640px;">
+        <div class="card-header bg-white py-3 fw-bold"><i class="bi bi-building-add me-2 text-success"></i>Create New Directorate Portal</div>
         <div class="card-body">
-          <form method="post" class="row g-2">
+          <form method="post" class="row g-3">
             {% csrf_token %}
             <input type="hidden" name="action" value="create_dept">
-            <div class="col-8">
+            <div class="col-md-8">
               <label class="form-label small fw-semibold">Directorate Name</label>
               <input type="text" name="name" class="form-control form-control-sm" required placeholder="e.g. Nuclear Security Directorate">
             </div>
-            <div class="col-4">
+            <div class="col-md-4">
               <label class="form-label small fw-semibold">Code</label>
               <input type="text" name="code" class="form-control form-control-sm" required placeholder="NSCD">
             </div>
-            <div class="col-6">
+            <div class="col-md-6">
               <label class="form-label small fw-semibold">Bootstrap Icon</label>
               <input type="text" name="icon" value="bi-building" class="form-control form-control-sm">
             </div>
-            <div class="col-6">
+            <div class="col-md-6">
               <label class="form-label small fw-semibold">Primary Color</label>
               <input type="color" name="primary_color" value="#0f3a6d" class="form-control form-control-color w-100">
             </div>
@@ -309,8 +423,8 @@
               <label class="form-label small fw-semibold">Short Description</label>
               <input type="text" name="short_description" class="form-control form-control-sm" placeholder="Brief summary shown on main landing page">
             </div>
-            <div class="col-12 mt-2">
-              <button class="btn btn-success btn-sm w-100"><i class="bi bi-plus-circle me-1"></i>Create Directorate Portal</button>
+            <div class="col-12">
+              <button class="btn btn-success btn-sm px-4"><i class="bi bi-plus-circle me-1"></i>Create Directorate Portal</button>
             </div>
           </form>
         </div>
@@ -322,4 +436,16 @@
 
 {% block extra_js %}
 <script src="{% static 'js/cms-icon-picker.js' %}"></script>
+<script>
+  // Attach all settings inputs & submit buttons across General and Announcement tabs to orgMainSettingsForm
+  document.querySelectorAll('#tab-general input, #tab-general select, #tab-general textarea, #tab-announce input, #tab-announce select, #tab-announce textarea').forEach(el => {
+    if (el.name && !el.closest('form')) el.setAttribute('form', 'orgMainSettingsForm');
+  });
+  document.querySelectorAll('#tab-general button, #tab-announce button').forEach(btn => {
+    if (!btn.closest('form') && !btn.hasAttribute('data-bs-toggle')) {
+      btn.type = 'submit';
+      btn.setAttribute('form', 'orgMainSettingsForm');
+    }
+  });
+</script>
 {% endblock %}

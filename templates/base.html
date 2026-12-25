@@ -33,14 +33,47 @@
       <div class="collapse navbar-collapse" id="commonTopNav">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
           {% for item in common_nav_items %}
+          {% if item.active_children %}
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="{{ item.url }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}{{ item.label }}
+            </a>
+            <ul class="dropdown-menu shadow-sm">
+              {% for child in item.active_children %}
+              {% if child.active_children %}
+              <li class="dropdown-submenu">
+                <a class="dropdown-item dropdown-toggle" href="{{ child.url }}" {% if child.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}>
+                  {% if child.icon %}<i class="bi {{ child.icon }} me-2 text-muted"></i>{% endif %}{{ child.label }}
+                </a>
+                <ul class="dropdown-menu shadow-sm">
+                  {% for grand in child.active_children %}
+                  <li>
+                    <a class="dropdown-item" href="{{ grand.url }}" {% if grand.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}>
+                      {% if grand.icon %}<i class="bi {{ grand.icon }} me-2 text-muted"></i>{% endif %}{{ grand.label }}
+                    </a>
+                  </li>
+                  {% endfor %}
+                </ul>
+              </li>
+              {% else %}
+              <li>
+                <a class="dropdown-item" href="{{ child.url }}" {% if child.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}>
+                  {% if child.icon %}<i class="bi {{ child.icon }} me-2 text-muted"></i>{% endif %}{{ child.label }}
+                </a>
+              </li>
+              {% endif %}
+              {% endfor %}
+            </ul>
+          </li>
+          {% else %}
           <li class="nav-item">
             <a class="nav-link" href="{{ item.url }}" {% if item.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}>
               {% if item.icon %}<i class="bi {{ item.icon }} me-1"></i>{% endif %}{{ item.label }}
             </a>
           </li>
+          {% endif %}
           {% empty %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'core:home' %}"><i class="bi bi-house me-1"></i>Home</a>
-          </li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'core:home' %}"><i class="bi bi-house me-1"></i>Home</a></li>
           {% endfor %}
         </ul>
         <form method="get" action="{% url 'core:search' %}" class="d-flex me-lg-2 my-2 my-lg-0" role="search">
@@ -61,12 +94,34 @@
             <i class="bi bi-pencil-square me-1"></i>{{ user_profile.department.code }} Studio
           </a>
           {% endif %}
-          <form method="post" action="{% url 'logout' %}" class="d-inline">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-light">
-              <i class="bi bi-box-arrow-right me-1"></i>Logout ({{ user.username }})
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-2 py-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              {% if user_profile and user_profile.avatar %}
+                <img src="{{ user_profile.avatar.url }}" alt="{{ user.username }}" class="rounded-circle" style="width:20px;height:20px;object-fit:cover;">
+              {% else %}
+                <i class="bi bi-person-circle"></i>
+              {% endif %}
+              <span>{{ user.get_short_name|default:user.username }}</span>
             </button>
-          </form>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm small">
+              <li class="px-3 py-1 border-bottom">
+                <div class="fw-bold text-dark">{{ user.get_full_name|default:user.username }}</div>
+                <div class="text-muted" style="font-size:0.72rem;">{% if user_profile %}{{ user_profile.get_role_display }}{% endif %}</div>
+              </li>
+              <li><a class="dropdown-item py-2" href="{% url 'profile' %}"><i class="bi bi-person-gear me-2 text-primary"></i>My Profile &amp; Password</a></li>
+              {% if is_org_admin %}
+              <li><a class="dropdown-item py-2" href="{% url 'core:org_settings' %}"><i class="bi bi-sliders me-2 text-secondary"></i>Org Settings</a></li>
+              <li><a class="dropdown-item py-2" href="{% url 'core:org_users' %}"><i class="bi bi-people me-2 text-secondary"></i>Users &amp; Roles</a></li>
+              {% endif %}
+              <li><hr class="dropdown-divider my-1"></li>
+              <li>
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                </form>
+              </li>
+            </ul>
+          </div>
           {% else %}
           <a href="{% url 'login' %}" class="btn btn-sm btn-primary px-3">
             <i class="bi bi-shield-lock me-1"></i>Portal Login

@@ -25,7 +25,11 @@ class UserProfile(models.Model):
         help_text='Required for Department Admin/Editor. Leave blank for Organization Admin.',
     )
     job_title = models.CharField(max_length=120, blank=True)
+    employee_id = models.CharField(max_length=40, blank=True)
     phone = models.CharField(max_length=40, blank=True)
+    office_location = models.CharField(max_length=160, blank=True)
+    bio = models.TextField(blank=True)
+    avatar = models.ImageField(upload_to='users/avatars/', null=True, blank=True)
 
     class Meta:
         verbose_name = 'User Profile'
@@ -34,6 +38,19 @@ class UserProfile(models.Model):
     def __str__(self):
         dept = f" ({self.department.code})" if self.department else " (All Org)"
         return f"{self.user.username} - {self.get_role_display()}{dept}"
+
+    @property
+    def display_name(self):
+        full = self.user.get_full_name().strip()
+        return full or self.user.username
+
+    @property
+    def initials(self):
+        name = self.display_name
+        parts = [p for p in name.split() if p]
+        if len(parts) >= 2:
+            return (parts[0][0] + parts[-1][0]).upper()
+        return name[:2].upper()
 
     def clean(self):
         if self.role != self.ROLE_ORG_ADMIN and not self.department_id:

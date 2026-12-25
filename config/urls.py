@@ -87,5 +87,5 @@ if not getattr(settings, 'ALLOW_DIRECT_MEDIA_SERVING', False):
     ]
 
 urlpatterns += [
-    re_path(r'^media/(?P<path>(?:org/(?:branding|hero)|departments/[^/]+/(?:branding|hero))/[^/]+)$', serve_public_branding),
+    re_path(r'^media/(?P<path>(?:org/(?:branding|hero)|departments/[^/]+/(?:branding|hero)|users/avatars)/[^/]+)$', serve_public_branding),
 ]

@@ -3,6 +3,15 @@ from apps.core.models import OrgSettings, CommonTopNavItem
 from apps.accounts.permissions import get_user_profile, is_org_admin
 
 
+def _build_common_nav_tree(items):
+    by_parent = {}
+    for item in items:
+        by_parent.setdefault(item.parent_id, []).append(item)
+    for item in items:
+        item.active_children = by_parent.get(item.id, [])
+    return by_parent.get(None, [])
+
+
 def global_portal_context(request):
     org_settings = None
     common_nav = []
@@ -10,7 +19,8 @@ def global_portal_context(request):
     org_admin = False
     try:
         org_settings = OrgSettings.get_solo()
-        common_nav = list(CommonTopNavItem.objects.filter(is_active=True))
+        all_items = list(CommonTopNavItem.objects.filter(is_active=True).order_by('order', 'id'))
+        common_nav = _build_common_nav_tree(all_items)
     except Exception:
         pass
     if request.user.is_authenticated:

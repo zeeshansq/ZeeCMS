@@ -77,6 +77,15 @@ class OrgSettings(models.Model):
     )
     custom_css = models.TextField(blank=True)
 
+    # Visual Editor for Main Organization Landing Page
+    home_use_custom = models.BooleanField(
+        default=False,
+        help_text='When enabled, renders the custom visual-editor layout on the main landing page.',
+    )
+    home_html = models.TextField(blank=True)
+    home_css = models.TextField(blank=True)
+    home_builder_json = models.JSONField(default=dict, blank=True)
+
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -99,8 +108,16 @@ class OrgSettings(models.Model):
 
 
 class CommonTopNavItem(models.Model):
+    parent = models.ForeignKey(
+        'self',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='children',
+        help_text='Optional parent item to create dropdowns and multi-level submenus.',
+    )
     label = models.CharField(max_length=80)
-    url = models.CharField(max_length=255, help_text='Relative path (e.g. /) or full URL')
+    url = models.CharField(max_length=255, default='#', help_text='Relative path (e.g. /), #, or full URL')
     icon = models.CharField(max_length=60, blank=True, help_text='Bootstrap icon class, e.g. bi-house')
     order = models.PositiveIntegerField(default=0)
     open_in_new_tab = models.BooleanField(default=False)
@@ -113,3 +130,16 @@ class CommonTopNavItem(models.Model):
 
     def __str__(self):
         return self.label
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.pk and self.parent_id == self.pk:
+            raise ValidationError({'parent': 'An item cannot be its own parent.'})
+        # Prevent ancestor cycles
+        cur = self.parent
+        seen = {self.pk} if self.pk else set()
+        while cur is not None:
+            if cur.pk in seen:
+                raise ValidationError({'parent': 'Circular submenu hierarchy is not allowed.'})
+            seen.add(cur.pk)
+            cur = cur.parent

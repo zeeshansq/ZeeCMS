@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Visual Editor — {{ page.title }} ({{ department.code }})</title>
+  <title>{% if is_org_home_editor %}Main Page Visual Editor — {{ org_settings.short_name }}{% else %}Visual Editor — {{ page.title }} ({{ department.code }}){% endif %}</title>
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/grapesjs/grapes.min.css' %}">
@@ -231,11 +231,19 @@
   <!-- TOP TOOLBAR -->
   <div class="editor-topbar">
     <div class="d-flex align-items-center gap-2">
+      {% if is_org_home_editor %}
+      <a href="{% url 'core:org_settings' %}" class="btn btn-sm btn-outline-light" title="Back to Org Settings">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <span class="badge" style="background: {{ org_settings.primary_color|default:'#0f3a6d' }};">ORG HOME</span>
+      <input type="text" id="pageTitleInput" class="page-title-input" value="Main Landing Page" readonly title="Organization Main Landing Page">
+      {% else %}
       <a href="{% url 'departments:studio_pages' dept_slug=department.slug %}" class="btn btn-sm btn-outline-light" title="Back to Pages">
         <i class="bi bi-arrow-left"></i>
       </a>
       <span class="badge" style="background: {{ department.primary_color }};">{{ department.code }}</span>
       <input type="text" id="pageTitleInput" class="page-title-input" value="{{ page.title }}" title="Page Title">
+      {% endif %}
       <span id="saveStatus" class="ms-1">Ready</span>
     </div>
 
@@ -251,12 +259,14 @@
       <button class="btn btn-sm btn-outline-info ms-2" data-bs-toggle="modal" data-bs-target="#filePickerModal" title="Insert from Department File Store">
         <i class="bi bi-folder2-open me-1"></i>File Store
       </button>
+      {% if not is_org_home_editor %}
       <button class="btn btn-sm btn-outline-warning" id="btnSaveSection" title="Save selected block as reusable section">
         <i class="bi bi-bookmark-plus"></i>
       </button>
       <button class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#revisionsModal" title="Revision History">
         <i class="bi bi-clock-history"></i>
       </button>
+      {% endif %}
     </div>
 
     <!-- Save & Publish -->
@@ -264,7 +274,7 @@
       <button class="btn btn-sm btn-outline-info" id="btnPreviewPortal" title="Preview in Portal Frame">
         <i class="bi bi-eye me-1"></i>Preview
       </button>
-      <a href="{{ page.get_absolute_url }}" target="_blank" class="btn btn-sm btn-outline-light" title="Open Live Page">
+      <a href="{% if is_org_home_editor %}{% url 'core:home' %}{% else %}{{ page.get_absolute_url }}{% endif %}" target="_blank" class="btn btn-sm btn-outline-light" title="Open Live Page">
         <i class="bi bi-box-arrow-up-right"></i>
       </a>
       <button class="btn btn-sm btn-secondary" id="btnSaveDraft"><i class="bi bi-save me-1"></i>Save Draft</button>
@@ -551,19 +561,21 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title fw-bold"><i class="bi bi-folder2-open text-warning me-2"></i>{{ department.code }} File Store</h5>
+          <h5 class="modal-title fw-bold"><i class="bi bi-folder2-open text-warning me-2"></i>{% if is_org_home_editor %}Public Files Across Directorates{% else %}{{ department.code }} File Store{% endif %}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="row g-2 align-items-center mb-3">
-            <div class="col-md-5">
+            <div class="{% if is_org_home_editor %}col-12{% else %}col-md-5{% endif %}">
               <input type="search" id="fileStoreSearch" class="form-control form-control-sm" placeholder="Search files by title or folder…">
             </div>
+            {% if not is_org_home_editor %}
             <div class="col-md-7 d-flex justify-content-md-end align-items-center gap-2">
               <input type="file" id="quickUploadInput" class="form-control form-control-sm" style="max-width: 195px;">
               <label class="form-check-label small text-nowrap"><input type="checkbox" class="form-check-input me-1" id="quickUploadPublic" checked>Public</label>
               <button class="btn btn-sm btn-primary text-nowrap" id="btnQuickUpload"><i class="bi bi-cloud-upload me-1"></i>Upload</button>
             </div>
+            {% endif %}
           </div>
           <div id="quickUploadError" class="alert alert-danger py-1 px-2 small d-none mb-2"></div>
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
@@ -611,6 +623,7 @@
     </div>
   </div>
 
+  {% if not is_org_home_editor %}
   <!-- REVISIONS MODAL -->
   <div class="modal fade" id="revisionsModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-scrollable">
@@ -640,20 +653,21 @@
       </div>
     </div>
   </div>
+  {% endif %}
 
   <!-- PORTAL PREVIEW MODAL -->
   <div class="modal fade" id="portalPreviewModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-lg-down">
       <div class="modal-content">
         <div class="modal-header py-2">
-          <h6 class="modal-title fw-bold"><i class="bi bi-eye text-info me-2"></i>Portal Preview — {{ page.title }}</h6>
+          <h6 class="modal-title fw-bold"><i class="bi bi-eye text-info me-2"></i>Portal Preview — {% if is_org_home_editor %}Main Landing Page{% else %}{{ page.title }}{% endif %}</h6>
           <div class="d-flex align-items-center gap-2 ms-auto me-3">
             <div class="btn-group btn-group-sm" id="previewDeviceGroup">
               <button type="button" class="btn btn-dark active" data-pwidth="100%" title="Desktop"><i class="bi bi-display"></i></button>
               <button type="button" class="btn btn-outline-secondary" data-pwidth="768px" title="Tablet"><i class="bi bi-tablet"></i></button>
               <button type="button" class="btn btn-outline-secondary" data-pwidth="390px" title="Mobile"><i class="bi bi-phone"></i></button>
             </div>
-            <a href="{{ page.get_absolute_url }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i>Open Tab</a>
+            <a href="{% if is_org_home_editor %}{% url 'core:home' %}{% else %}{{ page.get_absolute_url }}{% endif %}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i>Open Tab</a>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
@@ -705,16 +719,22 @@
     </div>
   </div>
 
+  {% if is_org_home_editor %}
+  {{ org_settings.home_builder_json|json_script:"initial-project-data" }}
+  {{ org_settings.home_html|json_script:"initial-html" }}
+  {{ org_settings.home_css|json_script:"initial-css" }}
+  {% else %}
   {{ page.builder_json|json_script:"initial-project-data" }}
   {{ page.html_content|json_script:"initial-html" }}
   {{ page.css_content|json_script:"initial-css" }}
+  {% endif %}
   <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
   <script src="{% static 'vendor/grapesjs/grapes.min.js' %}"></script>
   <script src="{% static 'js/cms-ui.js' %}"></script>
   <script src="{% static 'js/editor/editor-state.js' %}"></script>
   <script>
     const csrfToken = '{{ csrf_token }}';
-    let currentPageStatus = '{{ page.status }}';
+    let currentPageStatus = '{% if is_org_home_editor %}{% if org_settings.home_use_custom %}published{% else %}draft{% endif %}{% else %}{{ page.status }}{% endif %}';
     CmsEditorState.set({ pageStatus: currentPageStatus, isDirty: false, isSaving: false });
     CmsEditorState.bindUnsavedGuard();
     CmsEditorState.subscribe(st => {
@@ -725,9 +745,9 @@
       else if (st.lastSavedAt) el.innerHTML = `<span class="text-success">Saved ${st.pageStatus} (${st.lastSavedAt})</span>`;
       else el.textContent = 'Ready';
     });
-    const saveUrl = "{% url 'departments:page_editor_save' dept_slug=department.slug page_id=page.id %}";
-    const uploadUrl = "{% url 'departments:api_files_upload' dept_slug=department.slug %}";
-    const saveSectionUrl = "{% url 'departments:save_reusable_section' dept_slug=department.slug %}";
+    const saveUrl = "{% if is_org_home_editor %}{% url 'core:org_home_editor_save' %}{% else %}{% url 'departments:page_editor_save' dept_slug=department.slug page_id=page.id %}{% endif %}";
+    const uploadUrl = "{% if is_org_home_editor %}{% else %}{% url 'departments:api_files_upload' dept_slug=department.slug %}{% endif %}";
+    const saveSectionUrl = "{% if is_org_home_editor %}{% else %}{% url 'departments:save_reusable_section' dept_slug=department.slug %}{% endif %}";
 
     const editor = grapesjs.init({
       container: '#gjs',
@@ -1026,6 +1046,48 @@
       content: `<div class="row g-4 align-items-center my-3 p-3 border rounded-3 bg-white"><div class="col-md-5"><img src="" alt="Feature image" class="img-fluid rounded-3 border bg-light w-100" style="min-height:150px;"></div><div class="col-md-7"><span class="badge bg-primary-subtle text-primary mb-2">Featured Highlight</span><h3 class="fw-bold mb-2">Highlight Headline</h3><p class="text-muted">Describe your program, service, or announcement clearly alongside a supporting image from your File Store.</p><a href="#" class="btn btn-primary btn-sm">Read Details</a></div></div>`
     });
 
+    {% if is_org_home_editor and request.user.is_superuser %}
+    bm.add('sa-exec-hero', {
+      label: blockCard('bi-stars', 'Executive Hero Banner', 'Super Admin only: full-width main portal hero banner', 'amber'),
+      category: 'Super Admin Only',
+      content: `<section class="rounded-4 p-5 text-white my-3" style="background: linear-gradient(135deg, #0f172a 0%, #0f3a6d 60%, #0284c7 100%);"><span class="badge bg-warning text-dark mb-3 px-3 py-2">Official Authority Portal</span><h1 class="display-5 fw-bold mb-3">{{ org_settings.org_name|escapejs }}</h1><p class="lead text-white-50 mb-4">{{ org_settings.tagline|escapejs }}</p><a href="#directorates" class="btn btn-light btn-lg fw-semibold px-4 me-2">Browse Directorates</a><a href="/search/" class="btn btn-outline-light btn-lg px-4">Search Portal</a></section>`
+    });
+    bm.add('sa-dept-grid', {
+      label: blockCard('bi-grid-3x3-gap', 'All Directorates Grid', 'Super Admin only: cards linking to every active portal', 'amber'),
+      category: 'Super Admin Only',
+      content: `<section id="directorates" class="my-4"><h2 class="fw-bold mb-3">Organization Directorates</h2><div class="row g-4">{% for d in departments %}<div class="col-md-6 col-lg-3"><div class="border rounded-4 p-4 h-100 bg-white shadow-sm"><span class="badge mb-2" style="background:{{ d.primary_color }};">{{ d.code }}</span><h5 class="fw-bold">{{ d.name|escapejs }}</h5><p class="small text-muted">{{ d.short_description|truncatechars:90|escapejs }}</p><a href="{% url 'departments:portal_home' dept_slug=d.slug %}" class="btn btn-sm btn-primary">Open Portal</a></div></div>{% endfor %}</div></section>`
+    });
+    bm.add('sa-kpi-strip', {
+      label: blockCard('bi-speedometer2', 'Authority KPI Strip', 'Super Admin only: 4 high-impact metrics banner', 'amber'),
+      category: 'Super Admin Only',
+      content: `<div class="row g-3 my-4 text-center"><div class="col-6 col-md-3"><div class="p-4 rounded-4 bg-primary text-white shadow-sm"><div class="display-6 fw-bold">{{ departments|length }}</div><div class="small text-white-50">Active Directorates</div></div></div><div class="col-6 col-md-3"><div class="p-4 rounded-4 bg-dark text-white shadow-sm"><div class="display-6 fw-bold">100%</div><div class="small text-white-50">Offline Secure</div></div></div><div class="col-6 col-md-3"><div class="p-4 rounded-4 bg-success text-white shadow-sm"><div class="display-6 fw-bold">24/7</div><div class="small text-white-50">Intranet Ready</div></div></div><div class="col-6 col-md-3"><div class="p-4 rounded-4 bg-info text-dark shadow-sm"><div class="display-6 fw-bold">PKT</div><div class="small">Asia/Karachi UTC+5</div></div></div></div>`
+    });
+    {% endif %}
+
+    {% if request.user.is_superuser %}
+    // Super Admin Exclusive Prebuilt Blocks (hidden from department admins/editors)
+    bm.add('sa-exec-notice', {
+      label: blockCard('bi-shield-lock', 'Executive Authority Notice', 'Super Admin only: official circular / directive banner', 'amber'),
+      category: 'Super Admin Only',
+      content: `<div class="p-4 my-3 rounded-4 bg-dark text-white d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"><div><span class="badge bg-warning text-dark mb-1">Chairman Office</span><h4 class="fw-bold mb-1">Official Authority Directive</h4><p class="mb-0 text-white-50 small">Issued across all PNRA directorates and regional offices.</p></div><a href="/search/" class="btn btn-light px-4 text-nowrap">View Documents</a></div>`
+    });
+    bm.add('sa-emergency-hotline', {
+      label: blockCard('bi-telephone-forward', 'Emergency Control Bar', 'Super Admin only: 24/7 authority hotline alert box', 'amber'),
+      category: 'Super Admin Only',
+      content: `<div class="alert alert-danger border-0 rounded-4 p-4 my-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"><div><h5 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>National Emergency Control Center</h5><p class="mb-0 small">24/7 hotline for urgent nuclear safety notifications and regulatory coordination.</p></div><span class="btn btn-danger fw-bold px-4">+92-51-9263019</span></div>`
+    });
+    bm.add('sa-mandate-panel', {
+      label: blockCard('bi-award', 'Regulatory Mandate Panel', 'Super Admin only: official authority mission statement', 'amber'),
+      category: 'Super Admin Only',
+      content: `<div class="border-start border-5 border-primary bg-light rounded-end-4 p-4 my-3"><h4 class="fw-bold mb-2">Mission &amp; Regulatory Mandate</h4><p class="mb-0 text-secondary">Regulating nuclear safety and radiation protection across Pakistan in accordance with national law and international best practices.</p></div>`
+    });
+    bm.add('sa-compliance-table', {
+      label: blockCard('bi-clipboard-check', 'Authority Compliance Matrix', 'Super Admin only: multi-directorate status overview', 'amber'),
+      category: 'Super Admin Only',
+      content: `<div class="table-responsive my-3"><table class="table table-bordered table-hover align-middle"><thead class="table-dark"><tr><th>Directorate</th><th>Compliance Cycle</th><th>Status</th><th>Oversight</th></tr></thead><tbody><tr><td>NSD</td><td>Annual Review</td><td><span class="badge bg-success">Compliant</span></td><td>HQ Office</td></tr><tr><td>RPD</td><td>Quarterly Audit</td><td><span class="badge bg-success">Compliant</span></td><td>HQ Office</td></tr><tr><td>HRTD</td><td>Bi-Annual Plan</td><td><span class="badge bg-primary">In Progress</span></td><td>HQ Office</td></tr></tbody></table></div>`
+    });
+    {% endif %}
+
     {% for sec in reusable_sections %}
       bm.add('saved-sec-{{ sec.id }}', {
         label: blockCard('bi-bookmark-star', '{{ sec.name|escapejs }}', 'Reusable saved section from {{ department.code }}', 'rose'),
@@ -1060,21 +1122,23 @@
       });
     });
 
+    // Version-proof component move helper (fixes GrapesJS same-parent move-down no-op)
+    function moveComponentBy(comp, delta) {
+      if (!comp || !comp.parent) return;
+      const parent = comp.parent();
+      const comps = parent.components();
+      const idx = comps.indexOf(comp);
+      const nextIdx = idx + delta;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= comps.length) return;
+      const moved = comps.remove(comp, { temporary: true }) || comp;
+      comps.add(moved, { at: nextIdx });
+      editor.select(moved);
+      CmsEditorState.set({ isDirty: true });
+    }
+
     // Floating quick element toolbar on canvas (Up, Down, Duplicate, Edit, Delete)
-    editor.Commands.add('cms-move-up', ed => {
-      const sel = ed.getSelected();
-      if (!sel || !sel.parent) return;
-      const parent = sel.parent();
-      const idx = parent.components().indexOf(sel);
-      if (idx > 0) { sel.move(parent, { at: idx - 1 }); ed.select(sel); }
-    });
-    editor.Commands.add('cms-move-down', ed => {
-      const sel = ed.getSelected();
-      if (!sel || !sel.parent) return;
-      const parent = sel.parent();
-      const idx = parent.components().indexOf(sel);
-      if (idx >= 0 && idx < parent.components().length - 1) { sel.move(parent, { at: idx + 1 }); ed.select(sel); }
-    });
+    editor.Commands.add('cms-move-up', ed => moveComponentBy(ed.getSelected(), -1));
+    editor.Commands.add('cms-move-down', ed => moveComponentBy(ed.getSelected(), 1));
     // Reliable inline Rich Text Editor activation for GrapesJS 0.21+ (no 'core:open-rte' command)
     function openInlineRte(comp) {
       if (!comp) return;
@@ -1908,26 +1972,8 @@
     };
 
     // Move Up / Move Down
-    document.getElementById('btnMoveUp').onclick = () => {
-      const sel = editor.getSelected();
-      if (!sel || !sel.parent) return;
-      const parent = sel.parent();
-      const idx = parent.components().indexOf(sel);
-      if (idx > 0) {
-        sel.move(parent, { at: idx - 1 });
-        editor.select(sel);
-      }
-    };
-    document.getElementById('btnMoveDown').onclick = () => {
-      const sel = editor.getSelected();
-      if (!sel || !sel.parent) return;
-      const parent = sel.parent();
-      const idx = parent.components().indexOf(sel);
-      if (idx >= 0 && idx < parent.components().length - 1) {
-        sel.move(parent, { at: idx + 1 });
-        editor.select(sel);
-      }
-    };
+    document.getElementById('btnMoveUp').onclick = () => moveComponentBy(editor.getSelected(), -1);
+    document.getElementById('btnMoveDown').onclick = () => moveComponentBy(editor.getSelected(), 1);
 
     document.getElementById('btnDuplicateEl').onclick = () => {
       const sel = editor.getSelected();
@@ -1970,7 +2016,7 @@
     document.getElementById('btnRedo').onclick = () => editor.UndoManager.redo();
 
     // Silent localStorage auto-save draft backup + restore banner
-    const draftStorageKey = 'zeecms_draft_{{ department.slug }}_{{ page.id }}';
+    const draftStorageKey = '{% if is_org_home_editor %}zeecms_draft_org_home{% else %}zeecms_draft_{{ department.slug }}_{{ page.id }}{% endif %}';
     let draftSaveTimer = null;
     function scheduleLocalBackup() {
       clearTimeout(draftSaveTimer);
@@ -2075,7 +2121,7 @@
         if (!ok) return;
       }
       const frame = document.getElementById('portalPreviewFrame');
-      frame.src = "{{ page.get_absolute_url }}?preview_ts=" + Date.now();
+      frame.src = "{% if is_org_home_editor %}{% url 'core:home' %}{% else %}{{ page.get_absolute_url }}{% endif %}?preview_ts=" + Date.now();
       bootstrap.Modal.getOrCreateInstance(document.getElementById('portalPreviewModal')).show();
     };
     document.querySelectorAll('#previewDeviceGroup button').forEach(btn => {
@@ -2101,8 +2147,9 @@
       }
     });
 
-    // Save selected block as Reusable Section
-    document.getElementById('btnSaveSection').onclick = async () => {
+    // Save selected block as Reusable Section (department editor only)
+    const _btnSaveSec = document.getElementById('btnSaveSection');
+    if (_btnSaveSec) _btnSaveSec.onclick = async () => {
       const sel = editor.getSelected();
       if (!sel) { CmsUI.toast('Select a block on the canvas first.', 'warning'); return; }
       const name = prompt('Name for this reusable section:');
@@ -2168,7 +2215,8 @@
     };
 
     // Quick upload right inside editor (DOM-safe, respects Public/Private toggle & displays errors)
-    document.getElementById('btnQuickUpload').onclick = async () => {
+    const _btnQuickUp = document.getElementById('btnQuickUpload');
+    if (_btnQuickUp) _btnQuickUp.onclick = async () => {
       const input = document.getElementById('quickUploadInput');
       const errBox = document.getElementById('quickUploadError');
       errBox.classList.add('d-none');
